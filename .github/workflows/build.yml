@@ -35,6 +35,15 @@ jobs:
         with:
           dotnet-version: '8.0.x'
 
+      - name: Verify editorial release notes exist (tag only)
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: pwsh
+        run: |
+          $tag = $env:GITHUB_REF_NAME
+          $notes = ".github/release-notes/$tag.md"
+          if (-not (Test-Path $notes)) { Write-Error "Missing editorial release notes: $notes"; exit 1 }
+          node Scripts/release-notes-scope.js $tag --check
+
       - name: Update version from git tag
         shell: pwsh
         run: powershell -ExecutionPolicy Bypass -File Scripts/update-version.ps1
@@ -55,8 +64,34 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  release-notes:
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/')
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check release notes scope coverage
+        run: node Scripts/release-notes-scope.js "${{ github.ref_name }}" --check
+
+      - name: Assemble editorial release notes
+        env:
+          TAG: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
+        run: node Scripts/assemble-release-notes.js
+
+      - name: Upload release notes
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-notes
+          path: release-notes.md
+          if-no-files-found: error
+          retention-days: 7
+
   publish:
-    needs: build
+    needs: [build, release-notes]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -67,9 +102,14 @@ jobs:
         with:
           name: ${{ env.PLUGIN_NAME }}
 
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-notes
+
       - name: Create Release
         uses: softprops/action-gh-release@v2
         with:
           files: ${{ env.PLUGIN_NAME }}.qlplugin
+          body_path: release-notes.md
+          generate_release_notes: false
           fail_on_unmatched_files: true
-          generate_release_notes: true

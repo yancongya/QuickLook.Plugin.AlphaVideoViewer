@@ -1,0 +1,140 @@
+# QuickLook.Plugin.AlphaVideoViewer
+
+<p align="center">
+  <img src="docs/assets/alpha-logo-mono.png" width="96" height="96" alt="AlphaVideoViewer logo">
+</p>
+
+<p align="center">
+  <a href="https://github.com/yancongya/QuickLook.Plugin.AlphaVideoViewer/releases"><img src="https://img.shields.io/github/v/release/yancongya/QuickLook.Plugin.AlphaVideoViewer?label=release" alt="Release"></a>
+  <a href="https://github.com/yancongya/QuickLook.Plugin.AlphaVideoViewer/actions/workflows/build.yml"><img src="https://github.com/yancongya/QuickLook.Plugin.AlphaVideoViewer/actions/workflows/build.yml/badge.svg?branch=master" alt="Build"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/yancongya/QuickLook.Plugin.AlphaVideoViewer?label=license" alt="License"></a>
+  <img src="https://img.shields.io/badge/QuickLook-4.x-4a6fa5" alt="QuickLook 4.x">
+  <img src="https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078d4" alt="Windows 10 | 11">
+  <img src="https://img.shields.io/badge/WebView2-WebGL%20compositor-5a5a5a" alt="WebView2 · WebGL compositor">
+</p>
+
+<p align="center"><a href="README.md">English</a> | <a href="README.zh-CN.md">简体中文</a></p>
+
+面向**直播领域**的透明视频预览插件，适配 **字节 AlphaPlayer**、**腾讯 VAP**、**YYEVA** 等 Alpha/RGB 拼接素材（`.mp4` / `.mov` / `.m4v`），在 WebView2 面板中合成真正的透明画面。在线介绍页：https://yancongya.github.io/QuickLook.Plugin.AlphaVideoViewer/
+
+## 相关仓库
+
+| 仓库 | 说明 |
+| --- | --- |
+| [quicklook-workspace](https://github.com/yancongya/quicklook-workspace) | 总管仓库：统一管理 QuickLook 插件族的脚本、清单和构建投放 |
+| [quicklook-plugin-ship](https://github.com/yancongya/quicklook-plugin-ship) | 插件族开发与发布规范（Agent Skill）：打包、Release 说明、CI、宿主冒烟测试 |
+| [QuickLook.Plugin.PagViewer](https://github.com/yancongya/QuickLook.Plugin.PagViewer) | PAG 动画预览插件 |
+| [QuickLook.Plugin.SvgaViewer](https://github.com/yancongya/QuickLook.Plugin.SvgaViewer) | SVGA 动画预览插件 |
+| [QuickLook.Plugin.PluginManager](https://github.com/yancongya/QuickLook.Plugin.PluginManager) | QuickLook 数据目录插件管理器 |
+| [QuickLook](https://github.com/QL-Win/QuickLook) | QuickLook 官方宿主 |
+
+## 功能特性
+
+- **元数据优先识别**：腾讯 VAP v2 的 `vapc` 盒直接给出精确的 `rgbFrame` / `aFrame` 坐标；没有 `vapc` 的素材走 Media Foundation 逐帧像素自检（自动跳过全黑片头关键帧并校验前景彩度）
+- **严格接管**：只接管 `vapc` 文件或经像素自检明确确认的 `AlphaLike` 素材；普通 MP4/MOV/M4V 交回 QuickLook 内置 VideoViewer，也可用文件名标记（`_alpha`、`.alpha`、`-alpha`、`_vap`、`.vap`、`-vap`）强制接管
+- **WebGL 合成**：自写极简合成器从同一帧纹理取两个源矩形，预乘输出 `rgb × alpha`，由 `requestVideoFrameCallback` 按帧驱动（暂停时 GPU 不空转）；支持仅 Alpha 灰度遮罩调试视图
+- **流式加载**：通过 `WebResourceRequested` + `RangeStream` 虚拟路由（`https://alphavideo.local/`）按字节切片读取视频，避免整文件 base64 内存拷贝
+- **播放与逐帧工具**：逐帧步进（`←` / `→`）、`Space` 播放/暂停、倍速循环（`0.5x` / `1x` / `1.5x` / `2x`）、进度条跳转、循环、音量、预览模式与拼接布局切换
+- **信息与性能面板**：显示尺寸、源视频尺寸、文件大小、布局、`VAPX` 标识、时长、实时 FPS 与带 `16.67ms` 预算线的帧耗时波形；支持拖拽、边缘缩放、双击复位与复制摘要
+- **导出与查看辅助**：将当前帧保存为透明 PNG 到视频旁，按 `Ctrl+C` 复制透明 PNG；支持棋盘格/白色/黑色/自定义背景、缩放与平移
+- **原生 WPF 外壳**：单色旋转 Loading 指示器、黑白灰界面、完整中英双语
+
+## 界面预览
+
+以下画面来自落地页 `docs/assets/` 资源，均为**功能示意，并非 Windows 实拍截图**。
+
+| 按空格预览 | 识别流程 |
+| --- | --- |
+| ![按空格预览](docs/assets/illustrations/01-space-preview.svg) | ![识别流程](docs/assets/illustrations/02-detection.svg) |
+| **WebGL Alpha 合成** | **信息与查看控制** |
+| ![WebGL Alpha 合成](docs/assets/illustrations/03-compositing.svg) | ![信息与查看控制](docs/assets/illustrations/05-inspection.svg) |
+
+## 安装
+
+1. 从 [Releases](https://github.com/yancongya/QuickLook.Plugin.AlphaVideoViewer/releases) 下载 `QuickLook.Plugin.AlphaVideoViewer.qlplugin`
+2. 确保 QuickLook 正在运行
+3. 选中下载的 `.qlplugin` 文件，按空格键预览
+4. 点击「安装 / Click here to install this plugin」交给官方安装器
+5. 重启 QuickLook
+
+## 使用方法
+
+1. 在资源管理器中选中受支持的 `.mp4`、`.mov` 或 `.m4v` 文件
+2. 按空格键；`vapc` 元数据或像素自检确认是 Alpha 拼接素材（或文件名带强制标记）时，插件会打开预览面板
+3. 在面板中切换预览模式/布局、逐帧检查、查看性能或导出透明 PNG
+
+| 操作 | 方式 |
+| --- | --- |
+| 播放 / 暂停 | `Space` 或播放按钮 |
+| 逐帧步进 | `←` / `→` 或上一帧/下一帧按钮 |
+| 倍速播放 | 倍速按钮（`0.5x` / `1x` / `1.5x` / `2x`） |
+| 跳转 | 点击/拖拽进度条 |
+| 预览模式 | 右上角模式按钮（自动 / 透明合成 / 仅 Alpha 遮罩 / 普通视频） |
+| 拼接布局 | 右上角布局按钮（自动或手动选择半幅/象限候选） |
+| 保存 / 复制 PNG | 保存按钮 / `Ctrl+C` |
+| 信息与性能面板 | 右上角信息按钮（悬停或点击固定；支持拖拽、边缘缩放、双击复位、复制摘要） |
+| 背景 | 右上角背景按钮（右键选择自定义颜色） |
+| 缩放 / 平移 | `Ctrl` + 鼠标滚轮 / 拖拽 / 双击复位 |
+| 强制接管文件 | 在扩展名前加 `_alpha`、`.alpha`、`-alpha`、`_vap`、`.vap` 或 `-vap` |
+
+## 注意事项
+
+- **路由边界**：只考虑 `.mp4` / `.mov` / `.m4v`。严格模式下只接管 `vapc` 元数据或像素自检确认的 `AlphaLike` 文件；其余视频交回内置 VideoViewer
+- **识别限制**：不解析 `.vap` / ZIP / JSON / YYEVA 元数据，也不还原动态元素；象限遮罩布局由像素推断，并按推断出的矩形进行合成
+- **不适用范围**：`.gif`、`.webm` 等其他透明视频容器不在接管范围
+- **PNG 导出**：当前帧写到源视频旁，文件名为 `<名称>_<时间戳>.png`，因此该目录需要可写
+- **运行依赖**：播放器依赖 WebView2 Runtime；像素自检使用 Windows Media Foundation
+- **界面语言**：跟随所选/系统语言切换中文/英文
+
+## 系统要求
+
+- Windows 10/11
+- [QuickLook](https://github.com/QL-Win/QuickLook) 4.x
+- [WebView2 Runtime](https://developer.microsoft.com/zh-cn/microsoft-edge/webview2/)（Windows 10/11 通常已预装）
+
+## 从源码构建
+
+```powershell
+git clone https://github.com/yancongya/QuickLook.Plugin.AlphaVideoViewer.git
+cd QuickLook.Plugin.AlphaVideoViewer
+dotnet build -c Release
+powershell -ExecutionPolicy Bypass -File Scripts/build.ps1
+```
+
+产出 `QuickLook.Plugin.AlphaVideoViewer.qlplugin`。
+
+`Samples/` 只保留各官方仓库直接提供的原生 demo，来源与许可见 [Samples/SOURCES.md](Samples/SOURCES.md)。CLI 端到端检查与截图自检：
+
+```powershell
+powershell -STA -ExecutionPolicy Bypass -File Scripts/test-cli.ps1 -VerifyFeatures
+powershell -STA -ExecutionPolicy Bypass -File Scripts/test-cli.ps1 -ScreenshotPath preview.png
+```
+
+## 项目结构
+
+```
+├── Plugin.cs                          # IViewer 入口（Priority 100；.mp4/.mov/.m4v）
+├── Probing/Mp4Probe.cs                # 顶层 vapc 元数据盒、MP4 tkhd/mvhd 尺寸与几何初筛
+├── Probing/FrameProbe.cs              # Media Foundation 解码像素自检
+├── AlphaVideoViewerPanel.xaml(.cs)    # WebView2 播放面板 + 流式虚拟主机
+├── Resources/Web/                     # alpha-compositor.js WebGL 合成器 + alpha-player.html 界面
+├── Samples/                           # 原生 demo 素材与 SOURCES.md
+├── Translations.config                # 中英文翻译
+├── Scripts/                           # build.ps1 / test-cli.ps1 / update-version.ps1
+└── docs/                              # 落地页与 docs/assets 资源
+```
+
+## 反馈
+
+有问题或建议请直接开 [Issue](https://github.com/yancongya/QuickLook.Plugin.AlphaVideoViewer/issues)，中文或 English 均可。
+
+## 更新日志
+
+见 [CHANGELOG.md](CHANGELOG.md)
+
+## 版权与许可
+
+- [QuickLook](https://github.com/QL-Win/QuickLook) by QL-Win
+- 界面设计参考 QuickLook 官方插件（VideoViewer、ImageViewer）
+- 示例素材来自 AlphaPlayer / 腾讯 VAP / YYEVA 官方仓库，来源与许可见 [Samples/SOURCES.md](Samples/SOURCES.md)
+- License: [GPL-3.0](LICENSE)
