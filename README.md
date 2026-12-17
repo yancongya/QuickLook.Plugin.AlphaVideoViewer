@@ -41,13 +41,13 @@ A [QuickLook](https://github.com/QL-Win/QuickLook) plugin for previewing **alpha
 
 ## Preview
 
-These images come from the landing page `docs/assets/` set and are **functional diagrams, not Windows screenshots**.
+Real plugin panel screenshots and a 56-second screen recording from the current desktop build:
 
-| Press Space to preview | Detection pipeline |
-| --- | --- |
-| ![Press Space to preview](docs/assets/illustrations/01-space-preview.svg) | ![Detection pipeline](docs/assets/illustrations/02-detection.svg) |
-| **WebGL alpha compositing** | **Info & viewing controls** |
-| ![WebGL alpha compositing](docs/assets/illustrations/03-compositing.svg) | ![Info & viewing controls](docs/assets/illustrations/05-inspection.svg) |
+https://github.com/user-attachments/assets/63008fd4-4942-4028-bef5-a741ddf75c10
+
+| Transparent preview | Info & Performance | Transparency over a light background |
+| --- | --- | --- |
+| ![Transparent preview](docs/assets/real-preview.png) | ![Info & Performance](docs/assets/real-info.png) | ![Transparency over a light background](docs/assets/real-background.png) |
 
 ## Installation
 

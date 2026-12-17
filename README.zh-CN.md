@@ -41,13 +41,13 @@
 
 ## 界面预览
 
-以下画面来自落地页 `docs/assets/` 资源，均为**功能示意，并非 Windows 实拍截图**。
+以下为当前桌面版插件的真实面板截图与 56 秒实机演示视频：
 
-| 按空格预览 | 识别流程 |
-| --- | --- |
-| ![按空格预览](docs/assets/illustrations/01-space-preview.svg) | ![识别流程](docs/assets/illustrations/02-detection.svg) |
-| **WebGL Alpha 合成** | **信息与查看控制** |
-| ![WebGL Alpha 合成](docs/assets/illustrations/03-compositing.svg) | ![信息与查看控制](docs/assets/illustrations/05-inspection.svg) |
+https://github.com/user-attachments/assets/63008fd4-4942-4028-bef5-a741ddf75c10
+
+| 透明合成预览 | 信息与性能面板 | 浅色背景下的透明效果 |
+| --- | --- | --- |
+| ![透明合成预览](docs/assets/real-preview.png) | ![信息与性能面板](docs/assets/real-info.png) | ![浅色背景下的透明效果](docs/assets/real-background.png) |
 
 ## 安装
 
