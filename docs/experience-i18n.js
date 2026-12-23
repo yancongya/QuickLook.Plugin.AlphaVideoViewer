@@ -17,6 +17,8 @@ const terms = {
 '灰度 Alpha 遮罩与 RGB 相乘得到的透明画面':'RGB pixels with alpha opacity','Alpha 源矩形':'Alpha source rectangle',
 'RGB 源矩形':'RGB source rectangle','RGB 与 Alpha 合成输出':'Composited RGB and alpha','灰度 Alpha 遮罩像素':'Grayscale alpha pixels',
 'RGB 颜色像素':'RGB colour pixels','将 RGB 与 Alpha 逐像素相乘后的透明结果':'Pixel-by-pixel RGB and alpha result','Alpha 遮罩强度':'Alpha mask strength',
+'ALPHA 遮罩视图':'Alpha mask view','仅 Alpha 遮罩视图':'Alpha-only mask view',
+'拖动平移 · Ctrl + 滚轮缩放 · ALPHA 遮罩视图 · INFO 性能波形':'Drag to pan · Ctrl + wheel to zoom · ALPHA mask · INFO perf',
 '示意参数':'Illustrative values'
 };
 const reverse = Object.fromEntries(Object.entries(terms).map(([zh,en])=>[en,zh]));

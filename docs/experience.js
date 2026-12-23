@@ -53,12 +53,12 @@ const panelMarkup = {
   ].join(''),
   inspect: [
     '<div class="xp-shell xp-inspect" data-run="paused" data-bg="checker">',
-    '<div class="inspect-view" data-inspect-view><canvas data-art="result" data-inspect-art aria-label="可平移缩放的透明合成样例"></canvas><aside class="inspect-info" data-info hidden><b>FRAME INFO</b><span>1920 × 1080 · 30 FPS</span><span>LAYOUT · SIDE BY SIDE</span><span>ALPHA · LEFT HALF</span><span>VIEW · COMPOSITED</span></aside></div>',
+    '<div class="inspect-view" data-inspect-view><canvas data-art="result" data-inspect-art aria-label="可平移缩放的透明合成样例"></canvas><aside class="inspect-info" data-info hidden><b>INFO &amp; PERF</b><span>1920 × 1080 · 30 FPS · VAPX</span><span>LAYOUT · SIDE BY SIDE</span><span>60 FPS · 4.2ms / 16.67ms</span><i class="inspect-wave" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b></i></aside></div>',
     '<div class="inspect-toolbar"><div class="inspect-swatches" role="group" aria-label="预览背景">',
     '<button type="button" data-bg="checker" aria-pressed="true" aria-label="棋盘格背景" title="棋盘格"><i class="swatch-checker"></i></button><button type="button" data-bg="black" aria-pressed="false" aria-label="黑色背景" title="黑色"><i class="swatch-black"></i></button><button type="button" data-bg="white" aria-pressed="false" aria-label="白色背景" title="白色"><i class="swatch-white"></i></button><label class="inspect-color" title="自定义背景颜色"><input type="color" data-bg-color value="#6f6f6f" aria-label="自定义预览背景颜色"></label></div>',
     '<label class="inspect-zoom"><span>ZOOM <output data-zoom-output>100%</output></span><input type="range" min="75" max="220" value="100" data-zoom aria-label="缩放预览画面"></label>',
-    '<button class="inspect-info-toggle" type="button" data-action="info" aria-pressed="false">INFO</button><button class="inspect-reset" type="button" data-action="reset" title="复位缩放与平移" aria-label="复位缩放与平移">↺</button></div>',
-    '<p class="inspect-status" data-live aria-live="polite">拖动或方向键平移 · Ctrl + 滚轮缩放 · Home / 双击复位</p>',
+    '<button class="inspect-info-toggle" type="button" data-action="alpha-only" aria-pressed="false" title="仅 Alpha 遮罩视图">ALPHA</button><button class="inspect-info-toggle" type="button" data-action="info" aria-pressed="false">INFO</button><button class="inspect-reset" type="button" data-action="reset" title="复位缩放与平移" aria-label="复位缩放与平移">↺</button></div>',
+    '<p class="inspect-status" data-live aria-live="polite">拖动平移 · Ctrl + 滚轮缩放 · ALPHA 遮罩视图 · INFO 性能波形</p>',
     '</div>'
   ].join('')
 };
@@ -450,11 +450,19 @@ export function initExperiences({ reducedMotion = false } = {}) {
           action.textContent = separated ? (english ? 'Join layers' : '合并图层') : (english ? 'Separate layers' : '拆开展示');
           root.querySelector('[data-comp-result]').textContent = separated ? 'SOURCE RECTANGLES' : 'PREMULTIPLIED';
         }
+        if (action.dataset.action === 'alpha-only') {
+          const canvas = root.querySelector('[data-inspect-art]');
+          const alphaOnly = action.getAttribute('aria-pressed') !== 'true';
+          action.setAttribute('aria-pressed', String(alphaOnly));
+          canvas.dataset.art = alphaOnly ? 'mask' : 'result';
+          if (assetsReady && pixels) paintArt(canvas, pixels, canvas.dataset.art, 1);
+          setMessage(root, alphaOnly ? '已切换至仅 Alpha 遮罩视图' : '已切回 RGB × Alpha 透明合成视图', alphaOnly ? 'Switched to Alpha-only mask view.' : 'Switched back to RGB × Alpha composite view.');
+        }
         if (action.dataset.action === 'info') {
           const info = root.querySelector('[data-info]');
           info.hidden = !info.hidden;
           action.setAttribute('aria-pressed', String(!info.hidden));
-          setMessage(root, info.hidden ? '信息面板已关闭' : '信息面板已打开 · 当前数值为界面示意', info.hidden ? 'Info panel closed.' : 'Info panel open. Values are illustrative.');
+          setMessage(root, info.hidden ? '信息面板已关闭' : '信息与性能波形面板已打开 · 示意数据', info.hidden ? 'Info & perf panel closed.' : 'Info & perf panel open. Values are illustrative.');
         }
         if (action.dataset.action === 'reset') resetInspect(root);
       }
@@ -506,6 +514,72 @@ export function initExperiences({ reducedMotion = false } = {}) {
     const state = lab?.querySelector('[data-lab-state]');
     if (state) state.textContent = english ? 'Local sample image failed to load' : '本地样例图片加载失败';
   });
+
+  // Continuous auto-loop for visible scenes until user manually interacts
+  const loopSteps = new WeakMap();
+  document.addEventListener('pointerdown', e => { const r = e.target.closest('.experience'); if (r) r.dataset.manual = 'true'; }, true);
+  if (!reducedMotion) {
+    window.setInterval(() => {
+      if (globalPaused || document.hidden) return;
+      roots.forEach(root => {
+        if (root.dataset.run !== 'playing' || root.dataset.manual === 'true') return;
+        const step = (loopSteps.get(root) || 0) + 1;
+        loopSteps.set(root, step);
+        const type = root.dataset.experience;
+        if (type === 'space') {
+          const phase = step % 3;
+          if (phase === 1) { selectFile(root, true); togglePreview(root, false); }
+          else if (phase === 2) { selectFile(root, true); togglePreview(root, true); }
+          else { togglePreview(root, false); selectFile(root, false); }
+        } else if (type === 'detection') {
+          const kinds = ['split', 'vapc', 'ordinary', 'unknown'];
+          renderDetection(root, kinds[step % kinds.length]);
+        } else if (type === 'compositor') {
+          const shell = root.querySelector('.xp-compositor');
+          const btn = root.querySelector('[data-action="compose"]');
+          const slider = root.querySelector('[data-opacity]');
+          const phase = step % 3;
+          if (phase === 1) {
+            shell.dataset.composed = 'false'; btn.setAttribute('aria-pressed', 'false');
+            btn.textContent = english ? 'Join layers' : '合并图层';
+            root.querySelector('[data-comp-result]').textContent = 'SOURCE RECTANGLES';
+          } else if (phase === 2) {
+            shell.dataset.composed = 'true'; btn.setAttribute('aria-pressed', 'true');
+            btn.textContent = english ? 'Separate layers' : '拆开展示';
+            root.querySelector('[data-comp-result]').textContent = 'PREMULTIPLIED';
+            slider.value = '45'; slider.dispatchEvent(new Event('input', { bubbles: true }));
+          } else {
+            slider.value = '100'; slider.dispatchEvent(new Event('input', { bubbles: true }));
+          }
+        } else if (type === 'fallback') {
+          const kinds = ['ordinary', 'alpha', 'unknown', 'empty'];
+          renderFallback(root, kinds[step % kinds.length]);
+        } else if (type === 'inspect') {
+          const phase = step % 4;
+          const alphaBtn = root.querySelector('[data-action="alpha-only"]');
+          const infoBtn = root.querySelector('[data-action="info"]');
+          const info = root.querySelector('[data-info]');
+          const canvas = root.querySelector('[data-inspect-art]');
+          if (phase === 1) {
+            alphaBtn.setAttribute('aria-pressed', 'true'); canvas.dataset.art = 'mask';
+            if (assetsReady && pixels) paintArt(canvas, pixels, 'mask', 1);
+            info.hidden = true; infoBtn.setAttribute('aria-pressed', 'false');
+          } else if (phase === 2) {
+            alphaBtn.setAttribute('aria-pressed', 'false'); canvas.dataset.art = 'result';
+            if (assetsReady && pixels) paintArt(canvas, pixels, 'result', 1);
+            info.hidden = false; infoBtn.setAttribute('aria-pressed', 'true');
+          } else if (phase === 3) {
+            root.querySelector('[data-bg="white"]')?.click();
+          } else {
+            resetInspect(root);
+            alphaBtn.setAttribute('aria-pressed', 'false'); canvas.dataset.art = 'result';
+            if (assetsReady && pixels) paintArt(canvas, pixels, 'result', 1);
+            info.hidden = true; infoBtn.setAttribute('aria-pressed', 'false');
+          }
+        }
+      });
+    }, 2400);
+  }
 
   return {
     setScenePlaying(scene, playing) {

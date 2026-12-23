@@ -7,20 +7,11 @@ const hero = document.querySelector('.original-hero');
 let motionPaused = reduced.matches;
 const experiences = initExperiences({ reducedMotion: reduced.matches });
 function syncScene(scene) {
-  const playing = scene.dataset.visible === 'true' && scene.dataset.paused !== 'true' && !motionPaused && !document.hidden;
+  const playing = scene.dataset.visible === 'true' && !motionPaused && !document.hidden;
   experiences.setScenePlaying(scene, playing);
-  const pauseButton = scene.querySelector('[data-action="pause"]');
-  pauseButton.setAttribute('aria-pressed', String(scene.dataset.paused === 'true'));
-  pauseButton.setAttribute('aria-label', document.documentElement.lang==='en' ? (scene.dataset.paused==='true'?'Play demo motion':'Pause demo motion') : (scene.dataset.paused==='true'?'播放当前演示动效':'暂停当前演示动效'));
-  pauseButton.title = scene.dataset.paused === 'true' ? '播放动效' : '暂停动效';
-  pauseButton.textContent = scene.dataset.paused === 'true' ? '▷' : 'Ⅱ';
 }
 const observer = new IntersectionObserver(entries => { for (const entry of entries) { entry.target.dataset.visible=String(entry.isIntersecting); syncScene(entry.target); } }, {threshold:.12});
-for (const scene of scenes) {
-  observer.observe(scene);
-  scene.querySelector('[data-action="pause"]').addEventListener('click',()=>{scene.dataset.paused=String(scene.dataset.paused!=='true');syncScene(scene)});
-  scene.querySelector('[data-action="replay"]').addEventListener('click',()=>{scene.dataset.paused='false';experiences.replay(scene);syncScene(scene)});
-}
+for (const scene of scenes) observer.observe(scene);
 function syncMotion(){
   document.body.dataset.motion=motionPaused?'paused':'playing';
   motionButton.setAttribute('aria-pressed',String(motionPaused));
