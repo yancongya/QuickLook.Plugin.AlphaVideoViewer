@@ -2,44 +2,31 @@
 
 ## [Unreleased]
 
-## [1.1.5] - 2026-12-23
-
-### Fixed
-- Packing button click-cycle now includes 自动识别 as a stop: 自动识别 → 半幅左 → 右 → 上 → 下 → 自动识别, so Auto is reachable again in at most 5 clicks instead of cycling through all 20+ quad candidates
-- Quad-split candidates remain available from the long-press Alpha 位置 menu via 下一个四分幅候选; VAP metadata assets keep their single fixed layout and show a toast instead of silently ignoring clicks
-- Manual packing selection now awaits its candidate layout before releasing the click-cycle busy lock
-
-## [1.1.4] - 2026-12-23
-
-### Fixed
-- Preview mode Auto now stays selected after auto-detection instead of being overwritten to Alpha; auto-detected plain-video fallback keeps Auto selected
-- Alpha side menu shows the checked state for 自动识别 / manual sides based on the real auto/manual packing state; selecting 自动识别 returns to Auto mode and re-runs detection
-- Manual packing selection exits Auto mode, so preview mode and packing menu checks stay consistent
-
-## [1.1.3] - 2026-12-23
-
-### Changed
-- Top-bar Flip (packing) and Preview mode buttons now cycle on click; the dropdown list only opens on long press (450 ms), and the tooltips document this behavior
-- Preview mode cycles Auto → Alpha → Alpha mask only → Plain video; packing cycles the detected packing candidates
-- Clicking an already-open list closes it without changing the selection; long-press activation does not trigger an extra cycle on release
-
-## [1.1.2] - 2026-12-23
-
-### Changed
-- Top-bar buttons now follow one exclusive-open rule: pinning Info & Performance closes Preview mode / Alpha side menus and the color picker, while opening those menus or the color picker unpins the info panel
-- Info panel hover preview is suppressed while a menu is open
-
 ## [1.1.1] - 2026-12-23
 
 ### Added
-- Shared `perf-profiler.js` engine aligned with PagViewer v1.3.4: per-frame whole-clip timeline, `max(60, (width+1)/4)` column aggregation, stacked colors, `#E00F42` over-budget warning, hover readout, and AVG/MAX statistics
+- Shared `perf-profiler.js` engine aligned with PagViewer: per-frame whole-clip timeline, `max(60, (width+1)/4)` column aggregation, stacked colors, `#E00F42` over-budget warning, hover readout, and AVG/MAX statistics
 - `alpha-compositor.js` now measures `texImage2D` texture upload and WebGL clear/draw separately per presented frame and reports `{ intervalMs, mediaTime, uploadUs, drawUs }` to the panel
 - Panel rows for FPS, Render, Upload, and Frame Interval with current, AVG, and MAX values; header shows playback time; meta grid switched to the 4-column PagViewer layout
+- Packing and Preview mode buttons now support click-cycle with a 450 ms long-press dropdown: Preview mode cycles Auto → Alpha → Alpha mask only → Plain video, while packing cycles the fixed options Auto detect → Half left → Right → Top → Bottom → Auto detect
 
 ### Changed
 - Removed the 60-sample rolling frame-interval chart with fixed 16.67ms reference line; Render + Upload are stacked against a 16.67ms JS frame budget (33.3ms on the first column) while frame interval is shown separately
 - Status dot turns `#E00F42` when current Render + Upload exceeds the 16.67ms budget
 - Copy summary includes Render, Upload, and Frame Interval average values
+- Top-bar buttons now follow one exclusive-open rule: pinning Info & Performance closes Preview mode / Alpha side menus and the color picker, while opening those menus or the color picker unpins the info panel; hover preview is suppressed while a menu is open
+- Preview mode and Alpha side dropdowns stay mutually exclusive; clicking an already-open list closes it without changing the selection, and long-press release does not trigger an extra cycle
+
+### Fixed
+- Preview mode Auto now stays selected after auto-detection instead of being overwritten to Alpha; auto-detected plain-video fallback keeps Auto selected
+- Alpha side menu shows the checked state for 自动识别 / manual sides based on the real auto/manual packing state; selecting 自动识别 returns to Auto mode and re-runs detection; manual packing selection exits Auto mode
+- Packing click-cycle no longer walks all 20+ quad candidates: it cycles Auto detect → Half left → Right → Top → Bottom → Auto detect, returning to Auto within at most five clicks
+- Quad-split candidates remain available from the long-press Alpha 位置 menu via 下一个四分幅候选; VAP metadata assets keep their single fixed layout and show a toast instead of silently ignoring clicks
+- Manual packing selection now awaits its candidate layout before releasing the click-cycle busy lock
+
+### Documentation
+- Landing page now auto-loops interactive demos and documents Alpha mask view, frame stepping, transparent PNG export, and Info & Performance waveform
+- Added real screenshots and demo video, aligned bilingual README templates, and synced quicklook-plugin-ship v2.4.0–v2.4.2
 
 ## [1.1.0] - 2026-11-25
 
