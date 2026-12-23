@@ -455,8 +455,8 @@
             'BTN_Loop': {zh:'循环',en:'Loop'},
             'BTN_Volume': {zh:'音量',en:'Volume'},
             'BTN_Meta': {zh:'信息与性能',en:'Info & Performance'},
-            'BTN_Flip': {zh:'切换拼接方式',en:'Change packing'},
-            'BTN_Mode': {zh:'切换预览模式',en:'Preview mode'},
+            'BTN_Flip': {zh:'切换拼接方式（点击轮换，长按展开列表）',en:'Change packing (click to cycle, hold for list)'},
+            'BTN_Mode': {zh:'切换预览模式（点击轮换，长按展开列表）',en:'Preview mode (click to cycle, hold for list)'},
             'BTN_Save': {zh:'保存当前帧为 PNG (Ctrl+C 复制)',en:'Save current frame as PNG (Ctrl+C copy)'},
             'BTN_CopyMeta': {zh:'复制信息摘要',en:'Copy summary'},
             'BTN_Background': {zh:'切换背景',en:'Background'},
@@ -1466,11 +1466,55 @@
             }
         }
 
-        // 模式下拉：点按钮展开/收起列表；点列表项选模式；点面板外任意处收起
-        btnMode.addEventListener('click', function(e) {
-            e.stopPropagation();
-            setSideMenu(false);
-            setModeMenu(!modeMenuOpen);
+        // 顶部可轮询按钮：短按循环切换，长按（450ms）才展开下拉列表
+        var CYCLE_LONG_PRESS_MS = 450;
+        function bindCycleButton(btn, opts) {
+            var timer = null, longPressed = false, down = false;
+            function clearPress() {
+                if (timer) { clearTimeout(timer); timer = null; }
+                down = false;
+            }
+            btn.addEventListener('pointerdown', function(e) {
+                if (e.button !== 0 || opts.isOpen()) return;
+                down = true;
+                longPressed = false;
+                timer = setTimeout(function() {
+                    timer = null;
+                    if (!down) return;
+                    longPressed = true;
+                    opts.setMenu(true);
+                }, CYCLE_LONG_PRESS_MS);
+            });
+            btn.addEventListener('pointerup', clearPress);
+            btn.addEventListener('pointercancel', clearPress);
+            btn.addEventListener('pointerleave', function() { if (!longPressed) clearPress(); });
+            btn.addEventListener('contextmenu', function(e) { e.preventDefault(); });
+            btn.addEventListener('click', function(e) {
+                e.stopPropagation();
+                var wasLong = longPressed;
+                clearPress();
+                longPressed = false;
+                if (wasLong) return;
+                if (opts.isOpen()) { opts.setMenu(false); return; }
+                opts.cycle();
+            });
+        }
+
+        var MODE_CYCLE = ['auto', 'alpha', 'alphaOnly', 'video'];
+        var modeCycleBusy = false;
+        function cycleViewMode() {
+            if (modeCycleBusy) return;
+            var idx = MODE_CYCLE.indexOf(viewMode);
+            if (idx < 0) idx = 0;
+            var next = MODE_CYCLE[(idx + 1) % MODE_CYCLE.length];
+            modeCycleBusy = true;
+            Promise.resolve(setViewMode(next)).then(function() { modeCycleBusy = false; },
+                function() { modeCycleBusy = false; });
+        }
+        bindCycleButton(btnMode, {
+            isOpen: function() { return modeMenuOpen; },
+            setMenu: function(open) { setSideMenu(false); setModeMenu(open); },
+            cycle: cycleViewMode
         });
         modeMenu.addEventListener('click', function(e) {
             var item = e.target.closest('.mode-item');
@@ -1546,10 +1590,25 @@
             if (metaPinned) updateMetaPanel();
         }
 
-        btnFlip.addEventListener('click', function(e) {
-            e.stopPropagation();
-            setModeMenu(false);
-            setSideMenu(!sideMenuOpen);
+        var flipCycleBusy = false;
+        function cyclePacking() {
+            if (flipCycleBusy) return;
+            if (!candidates.length) { showToast(T('AUTO_Failed')); return; }
+            if (candidates.length === 1) {
+                if (current) {
+                    var side = sideLabel(current);
+                    showToast(packLabel(current) + (side && side !== '-' ? ' · ' + side : ''));
+                }
+                return;
+            }
+            flipCycleBusy = true;
+            Promise.resolve(handleSidePick('nextvap')).then(function() { flipCycleBusy = false; },
+                function() { flipCycleBusy = false; });
+        }
+        bindCycleButton(btnFlip, {
+            isOpen: function() { return sideMenuOpen; },
+            setMenu: function(open) { setModeMenu(false); setSideMenu(open); },
+            cycle: cyclePacking
         });
         sideMenu.addEventListener('click', function(e) {
             var item = e.target.closest('.mode-item');

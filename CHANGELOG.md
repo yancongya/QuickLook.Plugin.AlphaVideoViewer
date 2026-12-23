@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+## [1.1.3] - 2026-12-23
+
+### Changed
+- Top-bar Flip (packing) and Preview mode buttons now cycle on click; the dropdown list only opens on long press (450 ms), and the tooltips document this behavior
+- Preview mode cycles Auto → Alpha → Alpha mask only → Plain video; packing cycles the detected packing candidates
+- Clicking an already-open list closes it without changing the selection; long-press activation does not trigger an extra cycle on release
+
 ## [1.1.2] - 2026-12-23
 
 ### Changed
