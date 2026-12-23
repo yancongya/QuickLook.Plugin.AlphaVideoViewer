@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+## [1.1.5] - 2026-12-23
+
+### Fixed
+- Packing button click-cycle now includes 自动识别 as a stop: 自动识别 → 半幅左 → 右 → 上 → 下 → 自动识别, so Auto is reachable again in at most 5 clicks instead of cycling through all 20+ quad candidates
+- Quad-split candidates remain available from the long-press Alpha 位置 menu via 下一个四分幅候选; VAP metadata assets keep their single fixed layout and show a toast instead of silently ignoring clicks
+- Manual packing selection now awaits its candidate layout before releasing the click-cycle busy lock
+
 ## [1.1.4] - 2026-12-23
 
 ### Fixed

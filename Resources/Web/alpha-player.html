@@ -1588,13 +1588,21 @@
             }
         }
 
+        async function applyManualCandidate(cand) {
+            if (!cand) return;
+            packingAuto = false;
+            if (viewMode === 'auto') viewMode = 'alpha';
+            var lg = await logicalFor(cand);
+            await applyPacking(cand, lg);
+            showToast(packLabel(cand) + ' · ' + sideLabel(cand));
+            updateInfo();
+            if (metaPinned) updateMetaPanel();
+        }
+
         async function handleSidePick(side) {
             if (side === 'auto') { await setViewMode('auto'); return; }
             // vapc 元数据是唯一解，不接受手动覆盖
             if (current && current.pack === 'vapc') return;
-            // 手动指定拼接方式后退出自动模式，交由手动预览模式接管
-            packingAuto = false;
-            if (viewMode === 'auto') viewMode = 'alpha';
 
             if (side === 'nextvap') {
                 if (!candidates.length) return;
@@ -1602,11 +1610,7 @@
                 var next = candidates[(idx + 1 + candidates.length) % candidates.length];
                 autoChecked = true;
                 autoNote = T('AUTO_Skipped');
-                logicalFor(next).then(function (lg) { return applyPacking(next, lg); }).then(function() {
-                    showToast(packLabel(next) + ' · ' + sideLabel(next));
-                    updateInfo();
-                    if (metaPinned) updateMetaPanel();
-                });
+                await applyManualCandidate(next);
                 return;
             }
 
@@ -1618,27 +1622,28 @@
             if (!cand) return;
             autoChecked = true;
             autoNote = T('AUTO_Skipped');
-            var lg = await logicalFor(cand);
-            await applyPacking(cand, lg);
-            showToast(packLabel(cand) + ' · ' + sideLabel(cand));
-            updateInfo();
-            if (metaPinned) updateMetaPanel();
+            await applyManualCandidate(cand);
         }
 
+        var PACK_CYCLE = ['auto', 'left', 'right', 'top', 'bottom'];
         var flipCycleBusy = false;
         function cyclePacking() {
             if (flipCycleBusy) return;
             if (!candidates.length) { showToast(T('AUTO_Failed')); return; }
-            if (candidates.length === 1) {
-                if (current) {
-                    var side = sideLabel(current);
-                    showToast(packLabel(current) + (side && side !== '-' ? ' · ' + side : ''));
-                }
-                return;
-            }
+            if (current && current.pack === 'vapc') { showToast(packLabel(current)); return; }
             flipCycleBusy = true;
-            Promise.resolve(handleSidePick('nextvap')).then(function() { flipCycleBusy = false; },
-                function() { flipCycleBusy = false; });
+            (async function() {
+                try {
+                    var cur = packingAuto ? 'auto'
+                        : ((current && current.pack === 'half') ? current.maskHalf : null);
+                    var idx = PACK_CYCLE.indexOf(cur);
+                    var next = PACK_CYCLE[(idx + 1) % PACK_CYCLE.length];
+                    if (next === 'auto') await setViewMode('auto');
+                    else await handleSidePick(next);
+                } finally {
+                    flipCycleBusy = false;
+                }
+            })();
         }
         bindCycleButton(btnFlip, {
             isOpen: function() { return sideMenuOpen; },
