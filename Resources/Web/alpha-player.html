@@ -571,7 +571,7 @@
         var rawW = 0, rawH = 0;          // 探测到的 tkhd 尺寸，仅信息展示
         var vw = 0, vh = 0;              // 实际解码帧尺寸
         // auto = 由像素自检决定合成/退回普通视频；alpha / alphaOnly / video = 用户锁定
-        var viewMode = 'auto', autoChecked = false, autoNote = '';
+        var viewMode = 'auto', autoResolved = 'alpha', packingAuto = true, autoChecked = false, autoNote = '';
         // 当前生效的拼接方案
         var candidates = [], current = null, lastScores = null;
         // 宿主下发的 vapc 元数据（腾讯 VAP 官方对位坐标，已归一化）；非 null 时跳过像素自检
@@ -1228,7 +1228,11 @@
         // 每个候选方案在多帧里取最好的一次：首帧可能正好是空遮罩
         async function runAutoDetect() {
             if (viewMode !== 'auto') { autoChecked = true; autoNote = T('AUTO_Skipped'); return; }
-            if (!candidates.length || !vw) { autoChecked = true; autoNote = T('AUTO_Failed'); return; }
+            if (!candidates.length || !vw) {
+                autoChecked = true; autoNote = T('AUTO_Failed');
+                applyAutoPlain();
+                return;
+            }
 
             var times = [0];
             if (duration > 0.6) { times.push(duration * 0.35); times.push(duration * 0.7); }
@@ -1271,10 +1275,13 @@
             if (bi < 0) {
                 autoNote = T('AUTO_NotSplit');
                 log('auto-detect: nothing looks like a split asset -> plain video');
-                enterVideoMode();
+                packingAuto = true;
+                applyAutoPlain();
                 return;
             }
             autoNote = bs >= 0.9 ? T('AUTO_Confirmed') : T('AUTO_Confirmed') + ' ~';
+            packingAuto = true;
+            autoResolved = 'alpha';
             await applyPacking(candidates[bi], scores[bi].lg);
 
             // 合成结果在多个时间点几乎全透明 = 这块「遮罩」把画面整个抹没了，并不是可用的拼接，
@@ -1283,7 +1290,8 @@
             if (cov !== null && cov < 0.02) {
                 autoNote = T('AUTO_NotSplit');
                 log('auto-detect: composited frame is ~empty (coverage=' + cov.toFixed(3) + ') -> plain video');
-                enterVideoMode();
+                packingAuto = true;
+                applyAutoPlain();
                 return;
             }
 
@@ -1291,7 +1299,7 @@
                 candidates[bi].quad + ' score=' + bs.toFixed(2));
             updateInfo();
             if (metaPinned) updateMetaPanel();
-            showToast(sideLabel(current));
+            showToast(viewMode === 'auto' ? T('MODE_Auto') + ' · ' + sideLabel(current) : sideLabel(current));
         }
 
         // 取样时刻（跳过首帧淡入空白）下合成画布里 alpha 明显不为 0 的像素占比，取最好的一次
@@ -1360,8 +1368,14 @@
             compositor.setRects({ rgb: m.rgb, alpha: m.alpha });
             compositor.setSize(m.out.w, m.out.h);
             if (viewMode === 'video') enterAlphaMode();
-            else {
-                if (viewMode !== 'alphaOnly') viewMode = 'alpha';
+            else if (viewMode === 'auto') {
+                autoResolved = 'alpha';
+                stage.classList.remove('plain');
+                if (compositor.setViewMode) compositor.setViewMode(0);
+                setActive(true);
+                updateModeBtn();
+            } else {
+                stage.classList.remove('plain');
                 if (compositor.setViewMode) compositor.setViewMode(viewMode === 'alphaOnly' ? 1 : 0);
                 setActive(true);
                 updateModeBtn();
@@ -1384,6 +1398,8 @@
                 cand.outH = Math.max(2, Math.round(cand.rgb[3] * vh));
             }
             candidates = [cand];
+            packingAuto = true;
+            autoResolved = 'alpha';
             autoChecked = true;
             autoNote = T('AUTO_Metadata');
             await applyPacking(cand, cand._lg);
@@ -1401,6 +1417,19 @@
         function enterVideoMode() {
             if (viewMode === 'video') return;
             viewMode = 'video';
+            stage.classList.add('plain');
+            setActive(false);
+            srcVideo.play().catch(function() { });
+            if (!rafId) rafId = requestAnimationFrame(tick);
+            updateModeBtn();
+            updateInfo();
+            if (metaPinned || perfOverlay.classList.contains('show')) updateMetaPanel();
+            showToast(T('MODE_Video'));
+        }
+
+        // 自动模式识别为不可拼接（或遮罩异常）时：按普通视频渲染，但保留 viewMode='auto'
+        function applyAutoPlain() {
+            autoResolved = 'video';
             stage.classList.add('plain');
             setActive(false);
             srcVideo.play().catch(function() { });
@@ -1448,14 +1477,17 @@
         async function setViewMode(mode) {
             if (mode === 'auto') {
                 viewMode = 'auto';
+                autoResolved = 'alpha';
+                packingAuto = true;
                 autoChecked = false;
                 autoNote = '';
-                if (compositor && compositor.setViewMode) compositor.setViewMode(0);
                 updateModeBtn();
+                updateSideMenu();
                 updateInfo();
                 showToast(T('MODE_Auto'));
                 await runAutoDetect();
                 updateInfo();
+                updateSideMenu();
                 if (metaPinned || perfOverlay.classList.contains('show')) updateMetaPanel();
             } else if (mode === 'alpha') {
                 enterAlphaMode(false);
@@ -1521,7 +1553,7 @@
             if (!item) return;
             setModeMenu(false);
             var mode = item.getAttribute('data-mode');
-            if (mode !== viewMode) setViewMode(mode);
+            if (mode !== viewMode || mode === 'auto') setViewMode(mode);
         });
         document.addEventListener('click', function(e) {
             if (modeMenuOpen && !modeMenu.contains(e.target) && !btnMode.contains(e.target))
@@ -1545,12 +1577,12 @@
             for (var i = 0; i < items.length; i++) {
                 var m = items[i].getAttribute('data-side');
                 if (m === 'auto') {
-                    items[i].classList.toggle('checked', isVapc || !autoChecked);
+                    items[i].classList.toggle('checked', isVapc || packingAuto);
                 } else if (m === 'nextvap') {
                     items[i].classList.remove('checked');
                     items[i].classList.toggle('disabled', isVapc);
                 } else {
-                    items[i].classList.toggle('checked', activeSide === m);
+                    items[i].classList.toggle('checked', !isVapc && !packingAuto && activeSide === m);
                     items[i].classList.toggle('disabled', isVapc);
                 }
             }
@@ -1560,6 +1592,9 @@
             if (side === 'auto') { await setViewMode('auto'); return; }
             // vapc 元数据是唯一解，不接受手动覆盖
             if (current && current.pack === 'vapc') return;
+            // 手动指定拼接方式后退出自动模式，交由手动预览模式接管
+            packingAuto = false;
+            if (viewMode === 'auto') viewMode = 'alpha';
 
             if (side === 'nextvap') {
                 if (!candidates.length) return;
@@ -1968,6 +2003,8 @@
                 isVapx = !!msg.isVapx;
                 hostVapc = msg.vapc || null;
                 viewMode = 'auto';
+                autoResolved = 'alpha';
+                packingAuto = true;
                 autoChecked = false;
                 autoNote = '';
                 current = null;

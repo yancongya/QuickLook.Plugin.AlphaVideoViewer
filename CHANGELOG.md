@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+## [1.1.4] - 2026-12-23
+
+### Fixed
+- Preview mode Auto now stays selected after auto-detection instead of being overwritten to Alpha; auto-detected plain-video fallback keeps Auto selected
+- Alpha side menu shows the checked state for 自动识别 / manual sides based on the real auto/manual packing state; selecting 自动识别 returns to Auto mode and re-runs detection
+- Manual packing selection exits Auto mode, so preview mode and packing menu checks stay consistent
+
 ## [1.1.3] - 2026-12-23
 
 ### Changed
