@@ -96,96 +96,94 @@
         }
         #topBar .btn .icon { font-size: 12px; }
 
-        /* Unified Info & Performance overlay (bottom-right transparent panel) */
+        /* Unified Info & Performance overlay (bottom-right, transparent panel, resizable from top-left) */
         #perfOverlay {
             position: absolute; bottom: 42px; right: 12px;
-            width: 260px; min-width: 216px; min-height: 168px;
-            background: rgba(16,16,16,0.34);
+            width: 280px; min-width: 232px; max-width: 420px;
+            min-height: 200px; max-height: calc(100% - 82px);
+            background: rgba(16, 16, 16, 0.16);
             border: 1px solid rgba(255,255,255,0.12);
             border-radius: 6px; padding: 8px 10px;
-            color: var(--fg); font-size: 11px; line-height: 1.5;
+            color: #f4f4f4; font-size: 10px;
+            font-family: 'Segoe UI', sans-serif;
+            text-shadow: 0 1px 3px rgba(0,0,0,0.95), 0 0 6px rgba(0,0,0,0.85);
             z-index: 18; display: none;
-            flex-direction: column; gap: 6px;
-            transition: background 0.18s ease, border-color 0.18s ease;
-            text-shadow: 0 1px 2px rgba(0,0,0,0.85);
+            flex-direction: column; overflow: hidden;
+            transition: background 0.18s ease;
         }
+        #perfOverlay:hover, #perfOverlay.interacting { background: rgba(16,16,16,0.44); }
         #perfOverlay.show { display: flex; }
-        #perfOverlay:hover, #perfOverlay.interacting {
-            background: rgba(16,16,16,0.58);
-            border-color: rgba(255,255,255,0.22);
-        }
         .perf-resize {
-            position: absolute; z-index: 2;
+            position: absolute; z-index: 3;
         }
-        .perf-resize-nw { top: -3px; left: -3px; width: 10px; height: 10px; cursor: nwse-resize; }
-        .perf-resize-w { top: 8px; bottom: 8px; left: -3px; width: 6px; cursor: ew-resize; }
-        .perf-resize-n { left: 8px; right: 8px; top: -3px; height: 6px; cursor: ns-resize; }
+        .perf-resize-nw { top: 0; left: 0; width: 12px; height: 12px; cursor: nwse-resize; opacity: 0.45; }
+        .perf-resize-nw::before {
+            content: ''; position: absolute; top: 3px; left: 3px;
+            width: 6px; height: 6px;
+            border-top: 2px solid rgba(255,255,255,0.75);
+            border-left: 2px solid rgba(255,255,255,0.75);
+            border-top-left-radius: 1px;
+        }
+        #perfOverlay:hover .perf-resize-nw { opacity: 1; }
+        .perf-resize-w { top: 12px; bottom: 0; left: 0; width: 6px; cursor: ew-resize; }
+        .perf-resize-n { left: 12px; right: 28px; top: 0; height: 6px; cursor: ns-resize; }
 
         .perf-head {
-            display: flex; align-items: center; gap: 6px;
-            cursor: grab; user-select: none;
-            padding-bottom: 4px;
-            border-bottom: 1px solid rgba(255,255,255,0.1);
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 5px; cursor: grab; color: #d8d8d8;
+            font-size: 10px; font-weight: 600; flex-shrink: 0;
+            padding-left: 6px; gap: 6px;
         }
         .perf-head:active { cursor: grabbing; }
         .perf-dot {
-            width: 7px; height: 7px; border-radius: 50%;
-            background: #6cc644; flex-shrink: 0;
-            box-shadow: 0 0 4px rgba(108,198,68,0.6);
+            display: inline-block; width: 6px; height: 6px; border-radius: 50%;
+            background: #66bb6a; margin-right: 5px; vertical-align: middle;
+            box-shadow: 0 0 4px rgba(102,187,106,0.7); flex-shrink: 0;
         }
         .perf-dot.warn { background: #e0b040; box-shadow: 0 0 4px rgba(224,176,64,0.6); }
-        .perf-dot.bad { background: #e05555; box-shadow: 0 0 4px rgba(224,85,85,0.6); }
+        .perf-dot.bad { background: #E00F42; box-shadow: 0 0 4px rgba(224,15,66,0.7); }
         .perf-dot.idle { background: #888888; box-shadow: none; }
         .perf-title {
-            font-weight: 600; font-size: 11px; color: #f0f0f0;
+            font-weight: 600; font-size: 10px; color: #f0f0f0;
             flex: 1; white-space: nowrap;
         }
+        #perfFrameLabel { font-family: 'Consolas', 'Segoe UI', monospace; font-size: 9.5px; color: #d8d8d8; white-space: nowrap; }
         .perf-copy-btn {
-            background: transparent; border: none; color: var(--fg-alt);
+            background: transparent; border: none; color: rgba(255,255,255,0.55);
             width: 20px; height: 20px; border-radius: 3px; cursor: pointer;
             display: flex; align-items: center; justify-content: center;
             transition: background 0.12s, color 0.12s;
         }
         .perf-copy-btn:hover { background: rgba(255,255,255,0.12); color: #fff; }
-        .perf-copy-btn .icon { font-size: 11px; }
+        .perf-copy-btn .icon { font-size: 10px; }
 
         .perf-meta-grid {
-            display: grid; grid-template-columns: auto 1fr;
-            gap: 1px 10px; align-items: baseline;
+            display: grid; grid-template-columns: repeat(4, 1fr);
+            gap: 4px 8px; margin-bottom: 6px;
+            padding: 2px 2px 6px 2px; border-bottom: 1px solid rgba(255,255,255,0.18);
+            flex-shrink: 0;
         }
-        .pm-k { color: rgba(255,255,255,0.68); white-space: nowrap; }
-        .pm-v {
-            color: #f0f0f0; text-align: right;
-            white-space: nowrap; text-overflow: ellipsis;
-        }
-
-        .perf-metrics {
-            display: grid; grid-template-columns: repeat(2, 1fr);
-            gap: 2px 8px; padding-top: 4px;
-            border-top: 1px solid rgba(255,255,255,0.1);
-            font-variant-numeric: tabular-nums;
-        }
-        .perf-metric-item { display: flex; justify-content: space-between; gap: 4px; }
-        .perf-metric-item .pm-k { font-size: 10px; }
-        .perf-metric-item .pm-v { font-size: 10.5px; font-weight: 500; }
-
-        .perf-chart-wrap {
-            position: relative; flex: 1 1 40px; min-height: 40px;
-            background: rgba(0,0,0,0.22);
-            border-radius: 4px; overflow: hidden;
-            border: 1px solid rgba(255,255,255,0.08);
+        .pm-cell { display: flex; flex-direction: column; min-width: 0; }
+        .pm-k { font-size: 9px; color: #cccccc; white-space: nowrap; }
+        .pm-v { font-size: 11px; font-weight: 600; color: #ffffff; font-family: 'Consolas', 'Segoe UI', monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .pm-sub {
+            grid-column: 1 / -1; display: flex; justify-content: space-between;
+            font-size: 9px; color: #dcdcdc; padding-top: 2px;
         }
         #perfChart {
-            position: absolute; inset: 0;
-            width: 100%; height: 100%; display: block;
+            width: 100%; flex: 1; min-height: 28px; display: block;
+            background: transparent; border-radius: 2px;
+            margin-bottom: 4px;
+            filter: drop-shadow(0 1px 2px rgba(0,0,0,0.9));
         }
-        .perf-chart-tip {
-            position: absolute; top: 2px; left: 5px;
-            font-size: 10px; color: #f0f0f0; pointer-events: none;
-            font-variant-numeric: tabular-nums;
-            opacity: 0; transition: opacity 0.12s;
+        .perf-row {
+            display: grid; grid-template-columns: 46px 1fr 1fr 1fr;
+            gap: 2px; line-height: 1.45; flex-shrink: 0;
+            font-family: 'Consolas', 'Segoe UI', monospace;
+            font-size: 9.5px;
         }
-        .perf-chart-tip.show { opacity: 1; }
+        .perf-row .p-name { color: #d0d0d0; font-family: 'Segoe UI', sans-serif; }
+        .perf-row .p-val { text-align: right; color: #ffffff; }
 
         /* Color picker popup */
         #colorPicker {
@@ -392,21 +390,17 @@
             <div class="perf-head" id="perfHead">
                 <span class="perf-dot idle" id="perfDot"></span>
                 <span class="perf-title" id="perfTitle">信息与性能</span>
+                <span id="perfFrameLabel">0.00s / 0.00s</span>
                 <button class="perf-copy-btn" id="btnCopyMeta" title="复制信息摘要">
                     <span class="icon">&#xE8C8;</span>
                 </button>
             </div>
             <div class="perf-meta-grid" id="perfMetaGrid"></div>
-            <div class="perf-metrics" id="perfMetrics">
-                <div class="perf-metric-item"><span class="pm-k" id="lblFps">帧率</span><span class="pm-v" id="valFps">-</span></div>
-                <div class="perf-metric-item"><span class="pm-k" id="lblFrameTime">帧耗时</span><span class="pm-v" id="valFrameTime">-</span></div>
-                <div class="perf-metric-item"><span class="pm-k" id="lblAvg">均值</span><span class="pm-v" id="valAvg">-</span></div>
-                <div class="perf-metric-item"><span class="pm-k" id="lblMinMax">最小/最大</span><span class="pm-v" id="valMinMax">-</span></div>
-            </div>
-            <div class="perf-chart-wrap" id="perfChartWrap">
-                <canvas id="perfChart"></canvas>
-                <div class="perf-chart-tip" id="perfChartTip"></div>
-            </div>
+            <canvas id="perfChart" width="232" height="48"></canvas>
+            <div class="perf-row"><span class="p-name" id="pFpsLabel">帧率</span><span class="p-val" id="pFpsCur">0</span><span class="p-val" id="pFpsAvg">平均 0</span><span class="p-val" id="pFpsMin">最低 0</span></div>
+            <div class="perf-row"><span class="p-name" id="pRenderLabel" style="color:#0096D8">渲染</span><span class="p-val" id="pRenderCur">0 μs</span><span class="p-val" id="pRenderAvg">平均 0</span><span class="p-val" id="pRenderMax">最高 0</span></div>
+            <div class="perf-row"><span class="p-name" id="pUploadLabel" style="color:#74AD59">上传</span><span class="p-val" id="pUploadCur">0 μs</span><span class="p-val" id="pUploadAvg">平均 0</span><span class="p-val" id="pUploadMax">最高 0</span></div>
+            <div class="perf-row"><span class="p-name" id="pIntervalLabel" style="color:#DDB259">帧间隔</span><span class="p-val" id="pIntervalCur">0 ms</span><span class="p-val" id="pIntervalAvg">平均 0</span><span class="p-val" id="pIntervalMax">最高 0</span></div>
         </div>
 
         <div id="colorPicker">
@@ -449,6 +443,8 @@
         <div id="status">加载中...</div>
     </div>
 
+    <!-- Shared compatible performance panel engine -->
+    <script src="perf-profiler.js"></script>
     <script>
     (function() {
         // --- i18n: read from C# Translations.config ---
@@ -507,9 +503,13 @@
             'PERF_Title': {zh:'信息与性能',en:'Info & Performance'},
             'PERF_FPS': {zh:'帧率',en:'FPS'},
             'PERF_FrameTime': {zh:'帧耗时',en:'Frame Time'},
-            'PERF_Avg': {zh:'均值',en:'Avg'},
-            'PERF_Min': {zh:'最小',en:'Min'},
-            'PERF_Max': {zh:'最大',en:'Max'},
+            'PERF_Render': {zh:'渲染',en:'Render'},
+            'PERF_Upload': {zh:'上传',en:'Upload'},
+            'PERF_Interval': {zh:'帧间隔',en:'Frame Interval'},
+            'PERF_Warn': {zh:'超出帧预算',en:'Over frame budget'},
+            'PERF_Avg': {zh:'平均',en:'AVG'},
+            'PERF_Min': {zh:'最低',en:'MIN'},
+            'PERF_Max': {zh:'最高',en:'MAX'},
             'PERF_Budget': {zh:'预算',en:'Budget'}
         };
         var lang = (navigator.language || 'zh').startsWith('zh') ? 'zh' : 'en';
@@ -547,12 +547,11 @@
         var btnCopyMeta = document.getElementById('btnCopyMeta');
         var perfMetaGrid = document.getElementById('perfMetaGrid');
         var perfChart = document.getElementById('perfChart');
-        var perfChartWrap = document.getElementById('perfChartWrap');
-        var perfChartTip = document.getElementById('perfChartTip');
-        var valFps = document.getElementById('valFps');
-        var valFrameTime = document.getElementById('valFrameTime');
-        var valAvg = document.getElementById('valAvg');
-        var valMinMax = document.getElementById('valMinMax');
+        var perfFrameLabel = document.getElementById('perfFrameLabel');
+        var pFpsLabel = document.getElementById('pFpsLabel');
+        var pRenderLabel = document.getElementById('pRenderLabel');
+        var pUploadLabel = document.getElementById('pUploadLabel');
+        var pIntervalLabel = document.getElementById('pIntervalLabel');
         var colorPicker = document.getElementById('colorPicker');
         var customColor = document.getElementById('customColor');
         var volumeIcon = document.getElementById('volumeIcon');
@@ -595,10 +594,10 @@
             btnSave.title = T('BTN_Save');
             btnCopyMeta.title = T('BTN_CopyMeta');
             perfTitle.textContent = T('PERF_Title');
-            document.getElementById('lblFps').textContent = T('PERF_FPS');
-            document.getElementById('lblFrameTime').textContent = T('PERF_FrameTime');
-            document.getElementById('lblAvg').textContent = T('PERF_Avg');
-            document.getElementById('lblMinMax').textContent = T('PERF_Min') + '/' + T('PERF_Max');
+            pFpsLabel.textContent = T('PERF_FPS');
+            pRenderLabel.textContent = T('PERF_Render');
+            pUploadLabel.textContent = T('PERF_Upload');
+            pIntervalLabel.textContent = T('PERF_Interval');
             var mi = modeMenu.querySelectorAll('.mode-item');
             for (var i = 0; i < mi.length; i++)
                 mi[i].querySelector('.mi-label').textContent = T(MODE_KEYS[i]);
@@ -747,168 +746,180 @@
             var layoutText = packLabel(current) + ' · ' + splitLabel(current);
             if (isVapx) layoutText += ' (VAPX)';
             var rows = [
+                [T('META_Duration'), dur],
                 [T('META_Display'), displaySize()],
                 [T('META_Source'), srcDim],
                 [T('META_FileSize'), formatBytes(fileSize)],
                 [T('META_Layout'), layoutText],
                 [T('META_AlphaSide'), sideLabel(current)],
                 [T('META_Mode'), modeLabel()],
-                [T('META_Confidence'), autoChecked ? (autoNote || T('AUTO_Confirmed')) : T('AUTO_Skipped')],
-                [T('META_Duration'), dur]
+                [T('META_Confidence'), autoChecked ? (autoNote || T('AUTO_Confirmed')) : T('AUTO_Skipped')]
             ];
             var html = '';
             for (var i = 0; i < rows.length; i++) {
-                html += '<span class="pm-k">' + rows[i][0] + '</span><span class="pm-v">' + rows[i][1] + '</span>';
+                html += '<div class="pm-cell"><span class="pm-k">' + rows[i][0] + '</span><span class="pm-v">' + rows[i][1] + '</span></div>';
             }
+            html += '<div class="pm-sub"><span>' + T('META_Vapx') + ': ' + (isVapx ? '\u2713' : '-') + '</span>' +
+                    '<span>' + T('OPT_Speed') + ': ' + SPEEDS[speedIdx] + 'x</span></div>';
             perfMetaGrid.innerHTML = html;
         }
 
-        // Performance sampling & waveform chart
-        var PERF_CAP = 60;
-        var perfSamples = [];
-        var perfLastTick = 0;
-        var perfHoveredIdx = -1;
-        var perfDrawScheduled = false;
+        // --- Performance profiler (shared engine aligned with PagViewer v1.3.4) ---
+        var PERF_FPS_SAMPLES = 64;
+        var PERF_RENDER_COLOR = '#0096D8';
+        var PERF_UPLOAD_COLOR = '#74AD59';
+        var PERF_INTERVAL_COLOR = '#DDB259';
+        var perfFpsSamples = [];
+        var perfIntervalSamples = [];
+        var currentFps = 0;
+        var perfLastIntervalMs = 0;
+        var perfProfiler = new PerfProfiler({
+            canvas: perfChart,
+            series: [
+                { key: 'i', color: PERF_UPLOAD_COLOR },
+                { key: 'r', color: PERF_RENDER_COLOR }
+            ],
+            totalFrames: 0,
+            budget: function(isFirst) { return isFirst ? 33334 : 16667; }
+        });
+
+        function updatePerfFrameLabel() {
+            if (!perfFrameLabel) return;
+            perfFrameLabel.textContent = (srcVideo.currentTime || 0).toFixed(2) + 's / ' + (duration || 0).toFixed(2) + 's';
+        }
 
         function resetPerfStats() {
-            perfSamples = [];
-            perfLastTick = 0;
-            perfHoveredIdx = -1;
-            valFps.textContent = '-';
-            valFrameTime.textContent = '-';
-            valAvg.textContent = '-';
-            valMinMax.textContent = '-';
+            perfProfiler.reset(0);
+            perfFpsSamples = [];
+            perfIntervalSamples = [];
+            currentFps = 0;
+            perfLastIntervalMs = 0;
             perfDot.className = 'perf-dot idle';
-            perfChartTip.classList.remove('show');
+            document.getElementById('pFpsCur').textContent = '0';
+            document.getElementById('pFpsAvg').textContent = T('PERF_Avg') + ' 0';
+            document.getElementById('pFpsMin').textContent = T('PERF_Min') + ' 0';
+            document.getElementById('pRenderCur').textContent = '0 μs';
+            document.getElementById('pRenderAvg').textContent = T('PERF_Avg') + ' 0';
+            document.getElementById('pRenderMax').textContent = T('PERF_Max') + ' 0';
+            document.getElementById('pUploadCur').textContent = '0 μs';
+            document.getElementById('pUploadAvg').textContent = T('PERF_Avg') + ' 0';
+            document.getElementById('pUploadMax').textContent = T('PERF_Max') + ' 0';
+            document.getElementById('pIntervalCur').textContent = '0 ms';
+            document.getElementById('pIntervalAvg').textContent = T('PERF_Avg') + ' 0';
+            document.getElementById('pIntervalMax').textContent = T('PERF_Max') + ' 0';
+            updatePerfFrameLabel();
             drawPerfChart();
         }
 
-        function recordFrameStat(dt) {
-            if (!(dt > 0) || dt > 1000) return;
-            perfSamples.push(dt);
-            if (perfSamples.length > PERF_CAP) perfSamples.shift();
-            var now = performance.now();
-            if (now - perfLastTick < 120 && perfSamples.length > 2) {
-                schedulePerfDraw();
-                return;
+        // stats: { intervalMs, mediaTime, uploadUs, drawUs } emitted by alpha-compositor.js
+        function recordFrameStat(stat) {
+            if (!stat) return;
+            var drawUs = Math.max(0, Number(stat.drawUs) || 0);
+            var uploadUs = Math.max(0, Number(stat.uploadUs) || 0);
+            var intervalMs = Number(stat.intervalMs) || 0;
+            if (intervalMs > 0 && intervalMs < 1000) {
+                perfLastIntervalMs = intervalMs;
+                currentFps = Math.min(240, Math.round(1000 / intervalMs));
+                perfFpsSamples.push(currentFps);
+                if (perfFpsSamples.length > PERF_FPS_SAMPLES) perfFpsSamples.shift();
+                perfIntervalSamples.push(intervalMs);
+                if (perfIntervalSamples.length > PERF_FPS_SAMPLES) perfIntervalSamples.shift();
             }
-            perfLastTick = now;
-            var sum = 0, mn = Infinity, mx = 0;
-            for (var i = 0; i < perfSamples.length; i++) {
-                var v = perfSamples[i];
-                sum += v;
-                if (v < mn) mn = v;
-                if (v > mx) mx = v;
-            }
-            var avg = sum / perfSamples.length;
-            var fps = avg > 0 ? Math.min(240, 1000 / avg) : 0;
-            valFps.textContent = fps.toFixed(1);
-            valFrameTime.textContent = dt.toFixed(1) + ' ms';
-            valAvg.textContent = avg.toFixed(1) + ' ms';
-            valMinMax.textContent = mn.toFixed(1) + '/' + mx.toFixed(1);
-            if (!isPlaying && viewMode !== 'video') {
-                perfDot.className = 'perf-dot idle';
-            } else if (avg <= 20) {
-                perfDot.className = 'perf-dot';
-            } else if (avg <= 36) {
-                perfDot.className = 'perf-dot warn';
-            } else {
-                perfDot.className = 'perf-dot bad';
-            }
-            schedulePerfDraw();
-        }
-
-        function schedulePerfDraw() {
-            if (perfDrawScheduled) return;
-            perfDrawScheduled = true;
-            requestAnimationFrame(function() {
-                perfDrawScheduled = false;
-                if (perfOverlay.classList.contains('show')) drawPerfChart();
-            });
+            var t = Number(stat.mediaTime);
+            if (!isFinite(t)) t = srcVideo.currentTime || 0;
+            var dur = duration || 0;
+            if (!(dur > 0)) return;
+            var pos = Math.min(0.999999, Math.max(0, t / dur));
+            perfProfiler.recordAt('t' + Math.round(pos * 500000), pos, { r: drawUs, i: uploadUs });
+            updatePerfDisplay();
         }
 
         function drawPerfChart() {
-            var rect = perfChartWrap.getBoundingClientRect();
-            var w = Math.max(10, Math.floor(rect.width));
-            var h = Math.max(10, Math.floor(rect.height));
-            var dpr = Math.min(2, window.devicePixelRatio || 1);
-            if (perfChart.width !== w * dpr || perfChart.height !== h * dpr) {
-                perfChart.width = w * dpr;
-                perfChart.height = h * dpr;
-            }
-            var ctx = perfChart.getContext('2d');
-            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-            ctx.clearRect(0, 0, w, h);
-
-            var budget = 16.67;
-            var maxVal = budget * 2;
-            for (var i = 0; i < perfSamples.length; i++) {
-                if (perfSamples[i] > maxVal) maxVal = perfSamples[i];
-            }
-            // Frame budget reference line (16.67ms)
-            var refY = Math.round(h - (budget / maxVal) * (h - 6)) - 2;
-            ctx.save();
-            ctx.strokeStyle = 'rgba(255,255,255,0.28)';
-            ctx.setLineDash([3, 3]);
-            ctx.beginPath();
-            ctx.moveTo(0, refY);
-            ctx.lineTo(w, refY);
-            ctx.stroke();
-            ctx.restore();
-
-            if (!perfSamples.length) return;
-            var barW = w / PERF_CAP;
-            var startX = w - perfSamples.length * barW;
-            for (var j = 0; j < perfSamples.length; j++) {
-                var val = perfSamples[j];
-                var bh = Math.max(2, (val / maxVal) * (h - 6));
-                var bx = startX + j * barW;
-                var by = h - bh - 1;
-                var isHov = (j === perfHoveredIdx);
-                ctx.fillStyle = isHov ? '#ffffff'
-                    : (val > 33.4 ? 'rgba(224,85,85,0.85)'
-                    : (val > budget ? 'rgba(224,176,64,0.82)' : 'rgba(220,220,220,0.72)'));
-                ctx.fillRect(bx + 0.5, by, Math.max(1, barW - 1), bh);
-            }
+            if (perfProfiler) perfProfiler.draw();
         }
 
-        perfChartWrap.addEventListener('mousemove', function(e) {
-            if (!perfSamples.length) return;
-            var rect = perfChartWrap.getBoundingClientRect();
-            var relX = e.clientX - rect.left;
-            var barW = rect.width / PERF_CAP;
-            var startX = rect.width - perfSamples.length * barW;
-            var idx = Math.floor((relX - startX) / barW);
-            if (idx >= 0 && idx < perfSamples.length) {
-                perfHoveredIdx = idx;
-                perfChartTip.textContent = perfSamples[idx].toFixed(1) + ' ms';
-                perfChartTip.classList.add('show');
-                drawPerfChart();
+        function updatePerfDisplay() {
+            var stats = perfProfiler.getStats();
+            var rs = stats.series.r || { cur: 0, avg: 0, max: 0 };
+            var us = stats.series.i || { cur: 0, avg: 0, max: 0 };
+            var totalCur = (rs.cur || 0) + (us.cur || 0);
+            var lateWarn = totalCur > 16667;
+            if (!isPlaying && viewMode !== 'video') {
+                perfDot.className = 'perf-dot idle';
             } else {
-                perfHoveredIdx = -1;
-                perfChartTip.classList.remove('show');
-                drawPerfChart();
+                perfDot.className = lateWarn ? 'perf-dot bad' : 'perf-dot';
+            }
+            if (!perfOverlay.classList.contains('show')) return;
+
+            var fpsCurEl = document.getElementById('pFpsCur');
+            var fpsColor = currentFps >= 50 ? '#66bb6a' : (currentFps >= 30 ? '#ffca28' : '#ef5350');
+            fpsCurEl.textContent = currentFps;
+            fpsCurEl.style.color = fpsColor;
+            var sumFps = 0, minFps = 999, fn = perfFpsSamples.length;
+            for (var fi = 0; fi < fn; fi++) {
+                var fs = perfFpsSamples[fi];
+                sumFps += fs;
+                if (fs < minFps) minFps = fs;
+            }
+            document.getElementById('pFpsAvg').textContent = T('PERF_Avg') + ' ' + (fn ? Math.round(sumFps / fn) : 0);
+            document.getElementById('pFpsMin').textContent = T('PERF_Min') + ' ' + (fn ? minFps : 0);
+
+            document.getElementById('pRenderCur').textContent = Math.round(rs.cur) + ' μs';
+            document.getElementById('pRenderAvg').textContent = T('PERF_Avg') + ' ' + Math.round(rs.avg);
+            document.getElementById('pRenderMax').textContent = T('PERF_Max') + ' ' + Math.round(rs.max);
+            document.getElementById('pUploadCur').textContent = Math.round(us.cur) + ' μs';
+            document.getElementById('pUploadAvg').textContent = T('PERF_Avg') + ' ' + Math.round(us.avg);
+            document.getElementById('pUploadMax').textContent = T('PERF_Max') + ' ' + Math.round(us.max);
+
+            var sumInt = 0, maxInt = 0, inN = perfIntervalSamples.length;
+            for (var ii = 0; ii < inN; ii++) {
+                var iv = perfIntervalSamples[ii];
+                sumInt += iv;
+                if (iv > maxInt) maxInt = iv;
+            }
+            document.getElementById('pIntervalCur').textContent = perfLastIntervalMs.toFixed(1) + ' ms';
+            document.getElementById('pIntervalAvg').textContent = T('PERF_Avg') + ' ' + (inN ? (sumInt / inN).toFixed(1) : 0);
+            document.getElementById('pIntervalMax').textContent = T('PERF_Max') + ' ' + maxInt.toFixed(1);
+
+            if (perfProfiler.hoverCol < 0) updatePerfFrameLabel();
+            drawPerfChart();
+        }
+
+        perfChart.addEventListener('mousemove', function(e) {
+            if (!perfProfiler.hasSamples() || !(duration > 0)) return;
+            var rect = perfChart.getBoundingClientRect();
+            var col = perfProfiler.getColumnFromX(e.clientX, rect);
+            var info = perfProfiler.getColumnInfo(col);
+            if (info) {
+                perfProfiler.hoverCol = col;
+                perfFrameLabel.textContent = 'R ' + Math.round(info.values.r || 0) + ' · U ' + Math.round(info.values.i || 0) + ' μs' + (info.warn ? ' ⚠' : '');
+                perfFrameLabel.title = T('PERF_Warn');
+                perfProfiler.draw();
+            } else if (perfProfiler.hoverCol !== -1) {
+                perfProfiler.hoverCol = -1;
+                perfProfiler.draw();
             }
         });
-        perfChartWrap.addEventListener('mouseleave', function() {
-            perfHoveredIdx = -1;
-            perfChartTip.classList.remove('show');
-            drawPerfChart();
+        perfChart.addEventListener('mouseleave', function() {
+            perfProfiler.hoverCol = -1;
+            if (perfFrameLabel) perfFrameLabel.title = '';
+            updatePerfFrameLabel();
+            perfProfiler.draw();
         });
 
         // Drag & Edge-Resize for #perfOverlay
         var SAFE_BOTTOM = 42, SAFE_TOP = 36, SAFE_SIDE = 8;
-        var MIN_PERF_W = 216, MIN_PERF_H = 168;
+        var MIN_PERF_W = 232, MIN_PERF_H = 200;
         var perfDrag = null;
 
         function resetPerfOverlayBounds() {
-            perfOverlay.style.width = '260px';
+            perfOverlay.style.width = '280px';
             perfOverlay.style.height = '';
             perfOverlay.style.left = '';
             perfOverlay.style.top = '';
             perfOverlay.style.right = '12px';
             perfOverlay.style.bottom = SAFE_BOTTOM + 'px';
-            schedulePerfDraw();
+            drawPerfChart();
         }
 
         perfHead.addEventListener('dblclick', function(e) {
@@ -997,7 +1008,10 @@
                 T('META_AlphaSide') + ': ' + sideLabel(current),
                 T('META_Mode') + ': ' + modeLabel(),
                 T('META_Duration') + ': ' + (duration ? duration.toFixed(2) + 's' : '-'),
-                T('PERF_FPS') + ': ' + valFps.textContent + ' | ' + T('PERF_Avg') + ': ' + valAvg.textContent
+                T('PERF_FPS') + ': ' + document.getElementById('pFpsAvg').textContent + ' | ' +
+                    T('PERF_Render') + ': ' + document.getElementById('pRenderAvg').textContent + ' μs | ' +
+                    T('PERF_Upload') + ': ' + document.getElementById('pUploadAvg').textContent + ' μs | ' +
+                    T('PERF_Interval') + ': ' + document.getElementById('pIntervalAvg').textContent + ' ms'
             ];
             var text = lines.join('\n');
             if (navigator.clipboard && navigator.clipboard.writeText) {

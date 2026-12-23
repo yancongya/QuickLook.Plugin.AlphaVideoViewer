@@ -123,28 +123,39 @@ export default function createCompositor(options) {
         resize();
         if (video.readyState < 2 || video.videoWidth <= 0) return false;
         var stamp = video.currentTime + ':' + video.videoWidth;
+        var uploadUs = 0, drawUs = 0;
         if (forceUpload || stamp !== lastFrame || !video.paused) {
             lastFrame = stamp;
+            var tUpload = performance.now();
             try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video); }
             catch (e) { /* 帧尚未就绪 */ }
+            uploadUs = Math.max(0, (performance.now() - tUpload) * 1000);
         }
+        var tDraw = performance.now();
         gl.clearColor(0, 0, 0, 0);
         gl.clear(gl.COLOR_BUFFER_BIT);
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-        return true;
+        drawUs = Math.max(0, (performance.now() - tDraw) * 1000);
+        return { uploadUs: uploadUs, drawUs: drawUs };
     }
 
     function scheduleNext() {
         if (destroyed) return;
         if (hasRvfc) {
-            rvfcId = video.requestVideoFrameCallback(function (now) {
+            rvfcId = video.requestVideoFrameCallback(function (now, meta) {
                 if (destroyed) return;
                 if (active) {
-                    var t0 = performance.now();
-                    renderOnce(true);
-                    var dt = lastStatTs > 0 ? (now - lastStatTs) : (performance.now() - t0);
+                    var stat = renderOnce(true) || { uploadUs: 0, drawUs: 0 };
+                    var intervalMs = lastStatTs > 0 ? (now - lastStatTs) : 0;
                     lastStatTs = now;
-                    if (onFrameStat && dt > 0 && dt < 1000) onFrameStat(dt);
+                    if (onFrameStat) {
+                        onFrameStat({
+                            intervalMs: intervalMs,
+                            mediaTime: meta && typeof meta.mediaTime === 'number' ? meta.mediaTime : video.currentTime,
+                            uploadUs: stat.uploadUs,
+                            drawUs: stat.drawUs
+                        });
+                    }
                 }
                 scheduleNext();
             });
@@ -152,10 +163,17 @@ export default function createCompositor(options) {
             raf = requestAnimationFrame(function (now) {
                 if (destroyed) return;
                 if (active && (!video.paused || lastFrame === -1)) {
-                    renderOnce(false);
-                    var dt = lastStatTs > 0 ? (now - lastStatTs) : 16.7;
+                    var stat = renderOnce(false) || { uploadUs: 0, drawUs: 0 };
+                    var intervalMs = lastStatTs > 0 ? (now - lastStatTs) : 0;
                     lastStatTs = now;
-                    if (onFrameStat && !video.paused && dt > 0 && dt < 1000) onFrameStat(dt);
+                    if (onFrameStat && !video.paused) {
+                        onFrameStat({
+                            intervalMs: intervalMs,
+                            mediaTime: video.currentTime,
+                            uploadUs: stat.uploadUs,
+                            drawUs: stat.drawUs
+                        });
+                    }
                 }
                 scheduleNext();
             });

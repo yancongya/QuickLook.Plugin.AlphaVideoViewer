@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-23
+
+### Added
+- Shared `perf-profiler.js` engine aligned with PagViewer v1.3.4: per-frame whole-clip timeline, `max(60, (width+1)/4)` column aggregation, stacked colors, `#E00F42` over-budget warning, hover readout, and AVG/MAX statistics
+- `alpha-compositor.js` now measures `texImage2D` texture upload and WebGL clear/draw separately per presented frame and reports `{ intervalMs, mediaTime, uploadUs, drawUs }` to the panel
+- Panel rows for FPS, Render, Upload, and Frame Interval with current, AVG, and MAX values; header shows playback time; meta grid switched to the 4-column PagViewer layout
+
+### Changed
+- Removed the 60-sample rolling frame-interval chart with fixed 16.67ms reference line; Render + Upload are stacked against a 16.67ms JS frame budget (33.3ms on the first column) while frame interval is shown separately
+- Status dot turns `#E00F42` when current Render + Upload exceeds the 16.67ms budget
+- Copy summary includes Render, Upload, and Frame Interval average values
+
 ## [1.1.0] - 2026-11-25
 
 ### Added
