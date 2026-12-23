@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [1.1.2] - 2026-12-23
+
+### Changed
+- Top-bar buttons now follow one exclusive-open rule: pinning Info & Performance closes Preview mode / Alpha side menus and the color picker, while opening those menus or the color picker unpins the info panel
+- Info panel hover preview is suppressed while a menu is open
+
 ## [1.1.1] - 2026-12-23
 
 ### Added

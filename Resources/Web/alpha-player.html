@@ -1021,9 +1021,21 @@
         });
 
         var metaPinned = false;
+        function closeMetaPanel() {
+            if (!metaPinned) return;
+            metaPinned = false;
+            btnMeta.classList.remove('pinned');
+            perfOverlay.classList.remove('show');
+        }
         btnMeta.addEventListener('click', function(e) {
             e.stopPropagation();
-            metaPinned = !metaPinned;
+            var willOpen = !metaPinned;
+            if (willOpen) {
+                setModeMenu(false);
+                setSideMenu(false);
+                colorPicker.classList.remove('show');
+            }
+            metaPinned = willOpen;
             btnMeta.classList.toggle('pinned', metaPinned);
             if (metaPinned) {
                 updateMetaPanel();
@@ -1034,7 +1046,7 @@
             }
         });
         btnMeta.addEventListener('mouseenter', function() {
-            if (!metaPinned) {
+            if (!metaPinned && !modeMenuOpen && !sideMenuOpen) {
                 updateMetaPanel();
                 perfOverlay.classList.add('show');
                 drawPerfChart();
@@ -1426,6 +1438,7 @@
         }
 
         function setModeMenu(open) {
+            if (open) { closeMetaPanel(); colorPicker.classList.remove('show'); }
             modeMenuOpen = open;
             modeMenu.classList.toggle('show', open);
             updateModeBtn();
@@ -1475,6 +1488,7 @@
 
         // --- Alpha 位置下拉：默认自动识别，可手动指定半幅位置或轮换四分幅候选 ---
         function setSideMenu(open) {
+            if (open) { closeMetaPanel(); colorPicker.classList.remove('show'); }
             sideMenuOpen = open;
             sideMenu.classList.toggle('show', open);
             if (open) updateSideMenu();
@@ -1579,7 +1593,14 @@
 
         btnBg.addEventListener('click', function() { cycleBg(); });
         btnBg.addEventListener('contextmenu', function(e) {
-            e.preventDefault(); colorPicker.classList.toggle('show');
+            e.preventDefault();
+            var willShow = !colorPicker.classList.contains('show');
+            if (willShow) {
+                setModeMenu(false);
+                setSideMenu(false);
+                closeMetaPanel();
+            }
+            colorPicker.classList.toggle('show', willShow);
         });
         document.addEventListener('click', function(e) {
             if (!colorPicker.contains(e.target) && e.target !== btnBg && !btnBg.contains(e.target))
