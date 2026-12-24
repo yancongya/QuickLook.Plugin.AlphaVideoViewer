@@ -41,13 +41,13 @@
 
 ## 界面预览
 
-以下为当前桌面版插件的真实面板截图与 56 秒实机演示视频：
+以下实拍截图由 `Scripts/capture-screenshots.ps1` 驱动真实 WPF/WebView2 面板自动生成（1000×700 逻辑视口、2× 输出，`vap_demo.mp4`），并附 56 秒实机演示视频：
 
 https://github.com/user-attachments/assets/63008fd4-4942-4028-bef5-a741ddf75c10
 
 | 透明合成预览 | 信息与性能面板 | 浅色背景下的透明效果 |
 | --- | --- | --- |
-| ![透明合成预览](docs/assets/real-preview.png) | ![信息与性能面板](docs/assets/real-info.png) | ![浅色背景下的透明效果](docs/assets/real-background.png) |
+| ![透明合成预览](docs/assets/real-playback.zh.png) | ![信息与性能面板](docs/assets/real-info.zh.png) | ![浅色背景下的透明效果](docs/assets/real-background.zh.png) |
 
 ## 安装
 

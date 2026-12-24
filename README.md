@@ -41,13 +41,13 @@ A [QuickLook](https://github.com/QL-Win/QuickLook) plugin for previewing **alpha
 
 ## Preview
 
-Real plugin panel screenshots and a 56-second screen recording from the current desktop build:
+Real plugin panel screenshots generated from the WPF/WebView2 panel by `Scripts/capture-screenshots.ps1` (1000×700 CSS viewport at 2×, `vap_demo.mp4`) and a 56-second screen recording from the current desktop build:
 
 https://github.com/user-attachments/assets/63008fd4-4942-4028-bef5-a741ddf75c10
 
 | Transparent preview | Info & Performance | Transparency over a light background |
 | --- | --- | --- |
-| ![Transparent preview](docs/assets/real-preview.png) | ![Info & Performance](docs/assets/real-info.png) | ![Transparency over a light background](docs/assets/real-background.png) |
+| ![Transparent preview](docs/assets/real-playback.en.png) | ![Info & Performance](docs/assets/real-info.en.png) | ![Transparency over a light background](docs/assets/real-background.en.png) |
 
 ## Installation
 
