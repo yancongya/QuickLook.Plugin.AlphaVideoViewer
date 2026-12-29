@@ -1690,16 +1690,24 @@
             bgIndex = -1; localStorage.setItem('alpha-bg-index', '-1');
         });
 
-        btnBg.addEventListener('click', function() { cycleBg(); });
-        btnBg.addEventListener('contextmenu', function(e) {
-            e.preventDefault();
-            var willShow = !colorPicker.classList.contains('show');
+        // Short click cycles background; long press (450ms) or right-click opens the palette.
+        function setBgMenu(open) {
+            var willShow = typeof open === 'boolean' ? open : !colorPicker.classList.contains('show');
             if (willShow) {
                 setModeMenu(false);
                 setSideMenu(false);
                 closeMetaPanel();
             }
             colorPicker.classList.toggle('show', willShow);
+        }
+        bindCycleButton(btnBg, {
+            isOpen: function() { return colorPicker.classList.contains('show'); },
+            setMenu: setBgMenu,
+            cycle: cycleBg
+        });
+        btnBg.addEventListener('contextmenu', function(e) {
+            e.preventDefault();
+            setBgMenu();
         });
         document.addEventListener('click', function(e) {
             if (!colorPicker.contains(e.target) && e.target !== btnBg && !btnBg.contains(e.target))

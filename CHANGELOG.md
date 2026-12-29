@@ -1,6 +1,9 @@
 # Changelog
 
-## [Unreleased]
+## [1.1.2] - 2026-12-29
+
+### Changed
+- Background button now matches the rest of the QuickLook player family and the existing cycle controls: a short click cycles default → checker → white → black, while holding for ~450 ms (or right-clicking) opens the full color palette; releasing a long press does not trigger an extra cycle
 
 ## [1.1.1] - 2026-12-23
 

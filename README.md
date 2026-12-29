@@ -73,7 +73,7 @@ https://github.com/user-attachments/assets/63008fd4-4942-4028-bef5-a741ddf75c10
 | Layout / split side | Top-right layout button (auto or manual half/quadrant candidates) |
 | Save / copy PNG | Save button / `Ctrl+C` |
 | Info & Performance panel | Top-right Info button (hover or click to pin; drag, edge-resize, double-click reset, copy summary) |
-| Background | Top-right background button (right-click to pick a custom color) |
+| Background | Top-right background button: click to cycle (default/checker/white/black); hold for ~450 ms or right-click to pick a custom color |
 | Zoom / pan | `Ctrl` + mouse wheel / drag / double-click reset |
 | Force takeover | Append `_alpha`, `.alpha`, `-alpha`, `_vap`, `.vap`, or `-vap` before the extension |
 
