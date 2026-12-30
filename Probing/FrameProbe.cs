@@ -66,6 +66,11 @@ namespace QuickLook.Plugin.AlphaVideoViewer.Probing
         private static readonly ConcurrentDictionary<string, CacheEntry> Cache = new ConcurrentDictionary<string, CacheEntry>();
         private static readonly TimeSpan CacheTtl = TimeSpan.FromSeconds(60);
 
+        // QuickLook tests viewers sequentially on the same thread. Share one definite
+        // negative across assembly boundaries. Bump the key when pixel rules change.
+        private static readonly LocalDataStoreSlot NegativeSlot = System.Threading.Thread.GetNamedDataSlot(
+            "QuickLook.MotionViewer.AlphaVideo.FrameProbe.NotAlpha.v1");
+
         public static SplitCheck Check(string path, int width, int height, double durationSeconds)
         {
             long curLen = -1;
@@ -77,6 +82,20 @@ namespace QuickLook.Plugin.AlphaVideoViewer.Probing
             }
             catch { }
 
+#if !MOTION_BUNDLE
+            var previous = System.Threading.Thread.GetData(NegativeSlot) as Tuple<string, long, DateTime, int, int, long>;
+            if (previous != null)
+            {
+                System.Threading.Thread.SetData(NegativeSlot, null);
+                if (curLen >= 0 && previous.Item1 == path && previous.Item2 == curLen &&
+                    previous.Item3 == curWrite && previous.Item4 == width && previous.Item5 == height &&
+                    System.Diagnostics.Stopwatch.GetTimestamp() - previous.Item6 < System.Diagnostics.Stopwatch.Frequency)
+                {
+                    Cache[path] = new CacheEntry { Result = SplitCheck.NotAlpha, FileLength = curLen, LastWriteTimeUtc = curWrite, At = DateTime.Now };
+                    return SplitCheck.NotAlpha;
+                }
+            }
+#endif
             if (Cache.TryGetValue(path, out var hit) &&
                 DateTime.Now - hit.At < CacheTtl &&
                 hit.FileLength == curLen &&
@@ -85,6 +104,11 @@ namespace QuickLook.Plugin.AlphaVideoViewer.Probing
 
             string diag;
             var result = Check(path, width, height, durationSeconds, out diag);
+#if MOTION_BUNDLE
+            if (curLen >= 0 && result == SplitCheck.NotAlpha)
+                System.Threading.Thread.SetData(NegativeSlot, Tuple.Create(path, curLen, curWrite, width, height,
+                    System.Diagnostics.Stopwatch.GetTimestamp()));
+#endif
             if (result != SplitCheck.Unknown)
                 Cache[path] = new CacheEntry { Result = result, FileLength = curLen, LastWriteTimeUtc = curWrite, At = DateTime.Now };
             return result;

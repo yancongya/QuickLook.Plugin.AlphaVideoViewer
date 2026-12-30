@@ -47,14 +47,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Include="Plugin.cs" />
-    <Compile Include="AlphaVideoViewerPanel.xaml.cs" />
-    <Compile Include="Probing\*.cs" />
     <Compile Include="Properties\*.cs" />
-    <Page Include="AlphaVideoViewerPanel.xaml">
-      <SubType>Designer</SubType>
-      <Generator>MSBuild:Compile</Generator>
-    </Page>
   </ItemGroup>
 
   <ItemGroup>
@@ -63,4 +56,10 @@
     <Reference Include="System.Web" />
     <Reference Include="System.Web.Extensions" />
   </ItemGroup>
+  <PropertyGroup>
+    <MotionCoreRoot Condition="'$(MotionCoreRoot)' == '' and Exists('..\MotionViewer.Core\Shared\MotionCore.targets')">..\MotionViewer.Core\Shared</MotionCoreRoot>
+    <MotionCoreRoot Condition="'$(MotionCoreRoot)' == ''">MotionCore</MotionCoreRoot>
+  </PropertyGroup>
+  <Import Project="MotionModule.targets" />
+  <Import Project="$(MotionCoreRoot)\MotionCore.targets" />
 </Project>

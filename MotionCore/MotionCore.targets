@@ -1,0 +1,9 @@
+<Project>
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)*.cs" Link="Core\%(Filename)%(Extension)" />
+    <Page Include="$(MSBuildThisFileDirectory)MotionShell.xaml" Link="MotionShell.xaml" />
+    <Reference Include="System.Web" /><Reference Include="System.Web.Extensions" />
+    <Content Include="$(MSBuildThisFileDirectory)Web\*" Link="Resources\Web\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
+

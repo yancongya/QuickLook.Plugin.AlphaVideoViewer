@@ -1,0 +1,7 @@
+<Project>
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Plugin.cs" Link="alphavideoviewer\%(Filename)%(Extension)" />
+    <Compile Include="$(MSBuildThisFileDirectory)AlphaVideoViewerPanel.xaml.cs" Link="alphavideoviewer\%(Filename)%(Extension)" />
+    <Compile Include="$(MSBuildThisFileDirectory)Probing\*.cs" Link="alphavideoviewer\Probing\%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

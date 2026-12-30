@@ -12,26 +12,16 @@ namespace QuickLook.Plugin.AlphaVideoViewer
     /// 无 vapc 时走容器 tkhd 宽高比初筛 + 解码像素自检（FrameProbe）确认拼接特征；
     /// 普通 MP4（两半都彩色）经自检确认后交回内置 VideoViewer，无法定论时才沿用初筛（宁漏勿抢）。
     /// </summary>
-    public class Plugin : IViewer
+    internal sealed class Format : MotionCore.IFormat
     {
-        private static double _lastWidth = 600;
-        private static double _lastHeight = 440;
-
-        private AlphaVideoViewerPanel _viewerPanel;
-
-        public int Priority => 100;
-
-        public void Init()
-        {
-        }
+        public bool SupportsPath(string path) =>
+            path.EndsWith(".mp4", StringComparison.OrdinalIgnoreCase) ||
+                path.EndsWith(".mov", StringComparison.OrdinalIgnoreCase) ||
+                path.EndsWith(".m4v", StringComparison.OrdinalIgnoreCase);
 
         public bool CanHandle(string path)
         {
             if (Directory.Exists(path)) return false;
-            if (!path.EndsWith(".mp4", StringComparison.OrdinalIgnoreCase) &&
-                !path.EndsWith(".mov", StringComparison.OrdinalIgnoreCase) &&
-                !path.EndsWith(".m4v", StringComparison.OrdinalIgnoreCase))
-                return false;
 
             if (HasForceMarker(path)) return true;
 
@@ -59,45 +49,30 @@ namespace QuickLook.Plugin.AlphaVideoViewer
                    stem.EndsWith("-vap", StringComparison.OrdinalIgnoreCase);
         }
 
-        public void Prepare(string path, ContextObject context)
+        public string TitleSuffix => "";
+        public MotionCore.MotionShell Create(string path)
         {
-            context.SetPreferredSizeFit(new Size(_lastWidth, _lastHeight), 0.9);
-        }
-
-        public void View(string path, ContextObject context)
-        {
-            _viewerPanel = new AlphaVideoViewerPanel();
-            _viewerPanel.SetTheme(context.Theme);
+            var panel = new AlphaVideoViewerPanel();
 
             // CanHandle 阶段结果已缓存（60s TTL），此处直接复用探测数据
             var probe = Mp4Probe.Probe(path);
             if (probe != null && probe.Layout != AlphaLayout.None)
-                _viewerPanel.SetDetectedSize(probe.Width, probe.Height);
+                panel.SetDetectedSize(probe.Width, probe.Height);
 
             // vapc 元数据直送前端：精确矩形跳过像素检测，对位由官方坐标决定
             if (probe != null && probe.Layout == AlphaLayout.Vapc && probe.Vap != null)
-                _viewerPanel.SetVapRects(probe.Vap.RgbRect, probe.Vap.AlphaRect, probe.Vap.OutW, probe.Vap.OutH, probe.Vap.IsVapx);
-
-            _viewerPanel.LoadFile(path);
-
-            context.ViewerContent = _viewerPanel;
-            context.Title = $"{Path.GetFileName(path)}";
-
-            _viewerPanel.Dispatcher.Invoke(() => { context.IsBusy = false; },
-                System.Windows.Threading.DispatcherPriority.Loaded);
-        }
-
-        public void Cleanup()
-        {
-            if (_viewerPanel != null)
-            {
-                _lastWidth = _viewerPanel.ActualWidth > 0 ? _viewerPanel.ActualWidth : _lastWidth;
-                _lastHeight = _viewerPanel.ActualHeight > 0 ? _viewerPanel.ActualHeight : _lastHeight;
-            }
-
-            _viewerPanel?.Dispose();
-            _viewerPanel = null;
-            GC.SuppressFinalize(this);
+                panel.SetVapRects(probe.Vap.RgbRect, probe.Vap.AlphaRect, probe.Vap.OutW, probe.Vap.OutH, probe.Vap.IsVapx);
+            return panel;
         }
     }
+
+#if !MOTION_BUNDLE
+    public sealed class Plugin : MotionCore.Viewer
+    {
+        private static readonly Format Module = new Format();
+        public Plugin() : base(600, 440) { }
+        public override int Priority => 100;
+        internal override MotionCore.IFormat Candidate(string path) => Module.SupportsPath(path) ? Module : null;
+    }
+#endif
 }
