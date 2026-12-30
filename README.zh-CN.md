@@ -29,6 +29,8 @@
 | [QuickLook.Plugin.PluginManager](https://github.com/yancongya/QuickLook.Plugin.PluginManager) | QuickLook 数据目录插件管理器 |
 | [QuickLook](https://github.com/QL-Win/QuickLook) | QuickLook 官方宿主 |
 
+> 开发与发版请配合全局 [quicklook-plugin-ship](https://github.com/yancongya/quicklook-plugin-ship) Agent Skill 使用：通过 `skilldo install --url https://github.com/yancongya/quicklook-plugin-ship` 安装，本地开发可用 `skilldo track-local` 指向本地仓库；本仓库不内嵌 Skill 副本。
+
 ## 功能特性
 
 - **元数据优先识别**：腾讯 VAP v2 的 `vapc` 盒直接给出精确的 `rgbFrame` / `aFrame` 坐标；没有 `vapc` 的素材走 Media Foundation 逐帧像素自检（自动跳过全黑片头关键帧并校验前景彩度）
