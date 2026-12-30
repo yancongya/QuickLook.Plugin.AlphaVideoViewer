@@ -24,6 +24,8 @@
 | [quicklook-plugin-ship](https://github.com/yancongya/quicklook-plugin-ship) | 插件族开发与发布规范（Agent Skill）：打包、Release 说明、CI、宿主冒烟测试 |
 | [QuickLook.Plugin.PagViewer](https://github.com/yancongya/QuickLook.Plugin.PagViewer) | PAG 动画预览插件 |
 | [QuickLook.Plugin.SvgaViewer](https://github.com/yancongya/QuickLook.Plugin.SvgaViewer) | SVGA 动画预览插件 |
+| [QuickLook.Plugin.GalaceanEffectsViewer](https://github.com/yancongya/QuickLook.Plugin.GalaceanEffectsViewer) | Galacean Effects 场景预览插件 |
+| [QuickLook.Plugin.MotionViewer](https://github.com/yancongya/QuickLook.Plugin.MotionViewer) | PAG / SVGA / Alpha Video / Galacean Effects 四格式聚合预览插件 |
 | [QuickLook.Plugin.PluginManager](https://github.com/yancongya/QuickLook.Plugin.PluginManager) | QuickLook 数据目录插件管理器 |
 | [QuickLook](https://github.com/QL-Win/QuickLook) | QuickLook 官方宿主 |
 
@@ -112,16 +114,26 @@ powershell -STA -ExecutionPolicy Bypass -File Scripts/test-cli.ps1 -ScreenshotPa
 ## 项目结构
 
 ```
-├── Plugin.cs                          # IViewer 入口（Priority 100；.mp4/.mov/.m4v）
+├── MotionCore/                        # 共享核心同步快照（manifest.json 校验，请勿手改）
+├── MotionModule.targets               # 独立版与聚合版共用的模块编译声明
+├── Plugin.cs                          # Alpha Video 格式模块（.mp4/.mov/.m4v + vapc/像素自检）与独立版入口（Priority 100）
 ├── Probing/Mp4Probe.cs                # 顶层 vapc 元数据盒、MP4 tkhd/mvhd 尺寸与几何初筛
 ├── Probing/FrameProbe.cs              # Media Foundation 解码像素自检
-├── AlphaVideoViewerPanel.xaml(.cs)    # WebView2 播放面板 + 流式虚拟主机
-├── Resources/Web/                     # alpha-compositor.js WebGL 合成器 + alpha-player.html 界面
+├── AlphaVideoViewerPanel.xaml(.cs)    # WebGL 合成播放适配面板 + 流式虚拟主机
+├── Resources/Web/                     # alpha-compositor.js WebGL 合成器 + alpha-player.html 格式适配界面
 ├── Samples/                           # 原生 demo 素材与 SOURCES.md
 ├── Translations.config                # 中英文翻译
 ├── Scripts/                           # build.ps1 / test-cli.ps1 / update-version.ps1
 └── docs/                              # 落地页与 docs/assets 资源
 ```
+
+### 共用核心与维护方式
+
+本仓库只维护 Alpha Video 格式业务：`Plugin.cs` 中的 `Format` 负责 `.mp4` / `.mov` / `.m4v` 的 `vapc` 元数据与像素自检判定及独立版入口（Priority 100），`Probing/`、`AlphaVideoViewerPanel` 与 `Resources/Web` 负责探测、透明合成适配和运行资源。
+
+公共 WPF 外壳、WebView2 生命周期、消息桥接、导出、界面语言、公共播放控件、背景交互、性能采样和通用 Web 布局/交互统一维护在 `MotionViewer.Core/Shared`，并通过 `sync-motion-core.py` 同步为本仓库的 `MotionCore/` 快照（带 `manifest.json` 哈希校验）。请不要手改 `MotionCore/`；公共改动应回到共享核心完成并同步，再分别验证和构建独立版与聚合版。
+
+同系列的 [QuickLook.Plugin.MotionViewer](https://github.com/yancongya/QuickLook.Plugin.MotionViewer) 是四格式聚合预览插件（Priority 101，带格式接管菜单），复用同一套共享核心与四个格式模块。在总工作区中，`scripts/build-motion.ps1` 会先自动同步核心快照，再直接读取四个格式模块的最新源码构建总预览插件；因此共享核心修复和本仓库的格式业务更新会在总预览插件下一次构建时自动进入聚合版。独立插件保留自己的 Priority 和安装包，分别发布。
 
 ## 反馈
 
