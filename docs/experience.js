@@ -515,12 +515,34 @@ export function initExperiences({ reducedMotion = false } = {}) {
     if (state) state.textContent = english ? 'Local sample image failed to load' : '本地样例图片加载失败';
   });
 
-  // Continuous auto-loop for visible scenes until user manually interacts
+  // Allow visitors to inspect a setting before the visible demo resumes.
   const loopSteps = new WeakMap();
-  document.addEventListener('pointerdown', e => { const r = e.target.closest('.experience'); if (r) r.dataset.manual = 'true'; }, true);
+  const resumeTimers = new WeakMap();
+  function takeControl(e) {
+    const root = e.target.closest('.experience') || (lab?.contains(e.target) ? lab : null);
+    if (!root) return;
+    root.dataset.manual = 'true';
+    clearTimeout(resumeTimers.get(root));
+    function release() {
+      if (root.querySelector(':active')) {
+        resumeTimers.set(root, setTimeout(release, 1000));
+      } else {
+        root.dataset.manual = 'false';
+      }
+    }
+    resumeTimers.set(root, setTimeout(release, 5000));
+  }
+  document.addEventListener('pointerdown', takeControl, true);
+  document.addEventListener('keydown', takeControl, true);
+  let labStep = 0;
   if (!reducedMotion) {
     window.setInterval(() => {
       if (globalPaused || document.hidden) return;
+      const slider = lab?.querySelector('[data-lab-opacity]');
+      if (slider && lab.dataset.run === 'playing' && lab.dataset.manual !== 'true') {
+        slider.value = [65, 30, 70, 100][labStep++ % 4];
+        slider.dispatchEvent(new Event('input', { bubbles: true }));
+      }
       roots.forEach(root => {
         if (root.dataset.run !== 'playing' || root.dataset.manual === 'true') return;
         const step = (loopSteps.get(root) || 0) + 1;

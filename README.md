@@ -15,13 +15,12 @@
 
 <p align="center"><a href="README.md">English</a> | <a href="README.zh-CN.md">简体中文</a></p>
 
-A [QuickLook](https://github.com/QL-Win/QuickLook) plugin for previewing **alpha-channel transparent videos** used in live streaming — **ByteDance AlphaPlayer**, **Tencent VAP**, and **YYEVA** alpha/RGB-split assets (`.mp4` / `.mov` / `.m4v`) — as real transparent composites in a WebView2 panel. Landing page: https://yancongya.github.io/QuickLook.Plugin.AlphaVideoViewer/
+A [QuickLook](https://github.com/QL-Win/QuickLook) plugin for previewing **alpha-channel transparent videos** used in live streaming — **[ByteDance AlphaPlayer](https://github.com/bytedance/AlphaPlayer)**, **[Tencent VAP](https://github.com/Tencent/vap)**, and **[YYEVA](https://github.com/yylive/YYEVA)** alpha/RGB-split assets (`.mp4` / `.mov` / `.m4v`) — as real transparent composites in a WebView2 panel. Landing page: https://yancongya.github.io/QuickLook.Plugin.AlphaVideoViewer/
 
 ## Related repositories
 
 | Repository | Description |
 | --- | --- |
-| [quicklook-workspace](https://github.com/yancongya/quicklook-workspace) | Workspace (meta) repository for the QuickLook plugin family: shared scripts and manifest |
 | [quicklook-plugin-ship](https://github.com/yancongya/quicklook-plugin-ship) | Development and release guidelines (Agent Skill) for the plugin family |
 | [QuickLook.Plugin.PagViewer](https://github.com/yancongya/QuickLook.Plugin.PagViewer) | PAG animation preview plugin |
 | [QuickLook.Plugin.SvgaViewer](https://github.com/yancongya/QuickLook.Plugin.SvgaViewer) | SVGA animation preview plugin |
@@ -135,6 +134,7 @@ See [CHANGELOG.md](CHANGELOG.md)
 ## Credits & License
 
 - [QuickLook](https://github.com/QL-Win/QuickLook) by QL-Win
+- [ByteDance AlphaPlayer](https://github.com/bytedance/AlphaPlayer), [Tencent VAP](https://github.com/Tencent/vap), and [YYEVA](https://github.com/yylive/YYEVA) — format references and sample sources
 - UI design references official QuickLook plugins (VideoViewer, ImageViewer)
 - Sample files come from the official AlphaPlayer / Tencent VAP / YYEVA repositories — sources and licences are listed in [Samples/SOURCES.md](Samples/SOURCES.md)
 - License: [GPL-3.0](LICENSE)

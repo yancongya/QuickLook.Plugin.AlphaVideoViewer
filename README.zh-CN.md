@@ -15,13 +15,12 @@
 
 <p align="center"><a href="README.md">English</a> | <a href="README.zh-CN.md">简体中文</a></p>
 
-面向**直播领域**的透明视频预览插件，适配 **字节 AlphaPlayer**、**腾讯 VAP**、**YYEVA** 等 Alpha/RGB 拼接素材（`.mp4` / `.mov` / `.m4v`），在 WebView2 面板中合成真正的透明画面。在线介绍页：https://yancongya.github.io/QuickLook.Plugin.AlphaVideoViewer/
+面向**直播领域**的透明视频预览插件，适配 **[字节 AlphaPlayer](https://github.com/bytedance/AlphaPlayer)**、**[腾讯 VAP](https://github.com/Tencent/vap)**、**[YYEVA](https://github.com/yylive/YYEVA)** 等 Alpha/RGB 拼接素材（`.mp4` / `.mov` / `.m4v`），在 WebView2 面板中合成真正的透明画面。在线介绍页：https://yancongya.github.io/QuickLook.Plugin.AlphaVideoViewer/
 
 ## 相关仓库
 
 | 仓库 | 说明 |
 | --- | --- |
-| [quicklook-workspace](https://github.com/yancongya/quicklook-workspace) | 总管仓库：统一管理 QuickLook 插件族的脚本、清单和构建投放 |
 | [quicklook-plugin-ship](https://github.com/yancongya/quicklook-plugin-ship) | 插件族开发与发布规范（Agent Skill）：打包、Release 说明、CI、宿主冒烟测试 |
 | [QuickLook.Plugin.PagViewer](https://github.com/yancongya/QuickLook.Plugin.PagViewer) | PAG 动画预览插件 |
 | [QuickLook.Plugin.SvgaViewer](https://github.com/yancongya/QuickLook.Plugin.SvgaViewer) | SVGA 动画预览插件 |
@@ -135,6 +134,7 @@ powershell -STA -ExecutionPolicy Bypass -File Scripts/test-cli.ps1 -ScreenshotPa
 ## 版权与许可
 
 - [QuickLook](https://github.com/QL-Win/QuickLook) by QL-Win
+- [字节 AlphaPlayer](https://github.com/bytedance/AlphaPlayer)、[腾讯 VAP](https://github.com/Tencent/vap)、[YYEVA](https://github.com/yylive/YYEVA) —— 格式参考与样例来源
 - 界面设计参考 QuickLook 官方插件（VideoViewer、ImageViewer）
 - 示例素材来自 AlphaPlayer / 腾讯 VAP / YYEVA 官方仓库，来源与许可见 [Samples/SOURCES.md](Samples/SOURCES.md)
 - License: [GPL-3.0](LICENSE)

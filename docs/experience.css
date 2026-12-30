@@ -927,3 +927,20 @@
 .inspect-wave{display:flex;align-items:flex-end;gap:2px;height:18px;margin-top:4px;padding-top:3px;border-top:1px dashed rgba(255,255,255,.16)}
 .inspect-wave b{flex:1;background:#dcdcdc;border-radius:1px;opacity:.8}
 .inspect-wave b:nth-child(1){height:45%}.inspect-wave b:nth-child(2){height:65%}.inspect-wave b:nth-child(3){height:50%}.inspect-wave b:nth-child(4){height:80%}.inspect-wave b:nth-child(5){height:55%}.inspect-wave b:nth-child(6){height:60%}.inspect-wave b:nth-child(7){height:40%}.inspect-wave b:nth-child(8){height:52%}
+
+/* Mobile polish: enlarge the live demo's touch targets without breaking the compact frame. */
+@media(max-width:680px){
+ .experience button{min-height:40px}
+ .xp-space-key{min-width:110px}
+ .inspect-toolbar{gap:4px}
+ .inspect-swatches{gap:2px}
+ .inspect-swatches button,.inspect-color{width:32px;height:32px}
+ .inspect-color input{width:26px;height:26px}
+ .inspect-info-toggle{min-width:40px;height:32px;padding:0 7px;font-size:10px}
+ .inspect-reset{width:32px;height:32px;font-size:16px}
+ .experience .inspect-toolbar button,.experience .inspect-color{min-height:32px}
+ .xp-file-meta,.xp-file-hint{font-size:9px}
+}
+@media(max-width:430px){
+ .comp-label,.comp-layer>small{font-size:8px}
+}

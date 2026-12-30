@@ -1,12 +1,13 @@
 <!doctype html>
-<html lang="zh-CN"><head>
+<html data-finish="dark" lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="AlphaVideoViewer 为 Windows QuickLook 增加透明视频预览。选中 .mp4/.mov/.m4v 按空格，自动识别 Alpha/RGB 拼接方式并合成为真正的透明画面。">
 <title>AlphaVideoViewer · 在 QuickLook 中预览透明视频</title>
 <link rel="icon" type="image/png" href="./assets/alpha-logo-mono.png">
-<link rel="stylesheet" href="./page.css">
-<link rel="stylesheet" href="./experience.css">
+<link rel="stylesheet" href="./page.css?v=20261230-2">
+<link rel="stylesheet" href="./experience.css?v=20261230-2">
 <link rel="stylesheet" href="./hero-brand.css?v=20261101">
+<link rel="stylesheet" href="./preview-ux.css">
 </head>
 <body>
 <a class="skip-link" href="#content">跳到主要内容</a>
@@ -123,7 +124,8 @@ Samples/ · Scripts/</code></pre><a href="./develop.html" data-en="View build an
 <footer class="page-footer"><div class="wrap"><div><strong>AlphaVideoViewer</strong><p data-en="An independent QuickLook plugin for transparent video.">独立的 QuickLook 透明视频预览插件。</p></div><div><a href="https://github.com/yancongya/QuickLook.Plugin.AlphaVideoViewer" target="_blank" rel="noopener">GitHub</a><a href="https://github.com/QL-Win/QuickLook" target="_blank" rel="noopener">QuickLook</a><a href="https://github.com/Tencent/vap" target="_blank" rel="noopener" data-en="Tencent VAP">腾讯 VAP</a><a href="https://github.com/yylive/YYEVA" target="_blank" rel="noopener" data-en="YYEVA official project">YYEVA 官方项目</a><a href="https://github.com/bytedance/AlphaPlayer" target="_blank" rel="noopener" data-en="ByteDance AlphaPlayer · archived">字节 AlphaPlayer（已归档）</a></div></div><div class="wrap footer-fine"><span>GPL-3.0 · AlphaVideoViewer</span><span data-en="An independent plugin, not affiliated with the upstream projects. Sample assets belong to their original authors.">独立插件，与上游项目无隶属关系。示例素材版权归原作者所有。</span></div></footer>
 </div>
 <div class="help"><button id="help-toggle" type="button" aria-expanded="false" aria-controls="help-panel" aria-label="常见问题"><span aria-hidden="true">?</span></button><aside id="help-panel" hidden=""><h2 data-en="A few useful answers">开始之前，你可能想知道</h2><details><summary data-en="Is QuickLook required?">需要先安装 QuickLook 吗？</summary><p data-en="Yes. AlphaVideoViewer is a plugin for QuickLook 4.x, not a standalone player.">需要。AlphaVideoViewer 是 QuickLook 4.x 的插件，需要配合 QuickLook 使用。</p></details><details><summary data-en="Will it take over my ordinary videos?">会接管我的普通视频吗？</summary><p data-en="If the host pixel check confirms both halves are colourful, the plugin returns the file to QuickLook’s built-in VideoViewer. An ambiguous or failed decode can keep the host geometry match for front-end self-checking.">宿主像素检查确认两半都呈彩色时，插件会把文件交回 QuickLook 内置 VideoViewer。解码失败或判断不明时，宿主可能保留几何命中，再交给前端自检。</p></details><details><summary data-en="Which files does it handle?">支持哪些文件？</summary><p data-en="MP4, MOV and M4V are supported. Streaming virtual-host loading avoids copying the whole file into memory, and strict takeover only accepts confirmed split layouts or _alpha / _vap filename markers.">支持 MP4、MOV 与 M4V。采用本地虚拟主机流式分段加载，并启用严格接管模式（仅在确认拼接特征或文件名带 _alpha / .alpha / _vap 标记时接管）。</p></details><details><summary data-en="Can I save or copy a transparent PNG?">能保存或复制透明 PNG 吗？</summary><p data-en="Yes! Click the Save PNG button on the toolbar or press Ctrl+C to copy the current premultiplied transparent frame.">可以！点击工具栏保存按钮即可导出当前帧透明 PNG，按 Ctrl+C 可直接复制当前透明帧。</p></details><a href="https://github.com/yancongya/QuickLook.Plugin.AlphaVideoViewer/issues" target="_blank" rel="noopener" data-en="View issues and feedback">查看问题与反馈</a></aside></div>
-<script type="module" src="./page.js"></script>
+<script type="module" src="./page.js?v=20261230-1"></script>
 
 
+<script defer src="./preview-ux.js"></script>
 </body></html>

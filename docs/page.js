@@ -105,7 +105,7 @@ language.addEventListener('click', () => {
   syncMotion();
   menu.setAttribute('aria-label',english?'Toggle navigation':'展开导航');
   helpToggle.setAttribute('aria-label',english?'Frequently asked questions':'常见问题');
-  scenes.forEach(scene=>scene.querySelector('[data-action="replay"]').setAttribute('aria-label',english?'Replay demonstration':'重播演示'));
+  scenes.forEach(scene=>{const replay=scene.querySelector('[data-action="replay"]');if(replay)replay.setAttribute('aria-label',english?'Replay demonstration':'重播演示');});
   updateNavigation();
 });
 

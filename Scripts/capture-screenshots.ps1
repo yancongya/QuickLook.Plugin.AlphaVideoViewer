@@ -13,6 +13,7 @@
   README.zh-CN.md reference the localized assets inside Markdown tables.
 #>
 param(
+    [string]$BundleBin = '',
     [ValidateSet('readme')]
     [string]$Preset = 'readme',
     [string[]]$Locale = @('zh-CN', 'en-US'),
@@ -29,6 +30,11 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $repoRoot = Split-Path -Parent $PSScriptRoot
 $binDir = Join-Path $repoRoot 'bin\Release'
+$assemblyName = 'QuickLook.Plugin.AlphaVideoViewer'
+if ($BundleBin) {
+    $binDir = $BundleBin
+    $assemblyName = 'QuickLook.Plugin.MotionViewer'
+}
 if ([string]::IsNullOrWhiteSpace($OutDir)) { $OutDir = Join-Path $repoRoot 'docs\assets' }
 elseif (-not [System.IO.Path]::IsPathRooted($OutDir)) { $OutDir = Join-Path $repoRoot $OutDir }
 $Locale = @($Locale | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
@@ -148,7 +154,7 @@ function Invoke-Check {
 
 if ($Check) { Invoke-Check }
 
-if (-not (Test-Path -LiteralPath (Join-Path $binDir 'QuickLook.Plugin.AlphaVideoViewer.dll'))) {
+if (-not (Test-Path -LiteralPath (Join-Path $binDir "$assemblyName.dll"))) {
     throw "Build output not found in $binDir. Run Scripts\build.ps1 first."
 }
 if (-not (Test-Path -LiteralPath $Sample)) { throw "Sample not found: $Sample" }
@@ -190,7 +196,7 @@ try {
     [System.Reflection.Assembly]::LoadFrom((Join-Path $binDir 'QuickLook.Common.dll')) | Out-Null
     [System.Reflection.Assembly]::LoadFrom((Join-Path $binDir 'Microsoft.Web.WebView2.Core.dll')) | Out-Null
     [System.Reflection.Assembly]::LoadFrom((Join-Path $binDir 'Microsoft.Web.WebView2.Wpf.dll')) | Out-Null
-    [System.Reflection.Assembly]::LoadFrom((Join-Path $binDir 'QuickLook.Plugin.AlphaVideoViewer.dll')) | Out-Null
+    [System.Reflection.Assembly]::LoadFrom((Join-Path $binDir "$assemblyName.dll")) | Out-Null
 
     if (-not (Test-Path -LiteralPath $OutDir)) { New-Item -ItemType Directory -Path $OutDir -Force | Out-Null }
 
@@ -208,7 +214,7 @@ try {
         }
 
         $ctx = New-Object QuickLook.Common.Plugin.ContextObject
-        $plugin = New-Object QuickLook.Plugin.AlphaVideoViewer.Plugin
+        $plugin = New-Object "$assemblyName.Plugin"
         $plugin.Init()
         if (-not $plugin.CanHandle($Sample)) { throw "Plugin.CanHandle returned false for $Sample" }
         $plugin.Prepare($Sample, $ctx)
