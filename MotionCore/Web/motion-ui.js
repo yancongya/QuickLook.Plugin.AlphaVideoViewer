@@ -1,7 +1,40 @@
 (() => {
-  const icons = {btnStruct:'\ue8fd', btnMeta:'\ue946', btnSave:'\ue74b', btnBg:'\uef1f',
-    btnOpts:'\ue713', btnPlayPause:'\ue768', btnPrevFrame:'\ue76b', btnNextFrame:'\ue76c',
-    btnLoop:'\ue777', btnMute:'\ue767', btnPlay:'\ue768', btnFormats:'\ue8a9'};
+  const ICONS = {
+    struct: '<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4" cy="6" r="1" fill="currentColor" stroke="none"/><circle cx="4" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="4" cy="18" r="1" fill="currentColor" stroke="none"/>',
+    meta: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="7.7" r="1" fill="currentColor" stroke="none"/>',
+    save: '<path d="M12 3v12m-4.5-4.5L12 15l4.5-4.5M4 16v4h16v-4"/>',
+    bg: '<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" stroke="none"/>',
+    opts: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+    play: '<path d="M7 4.5 19 12 7 19.5z" fill="currentColor" stroke="none"/>',
+    pause: '<rect x="6.5" y="5" width="3.5" height="14" rx="1" fill="currentColor" stroke="none"/><rect x="14" y="5" width="3.5" height="14" rx="1" fill="currentColor" stroke="none"/>',
+    prev: '<path d="M6 5v14"/><path d="M19 5.5 8.5 12 19 18.5z" fill="currentColor" stroke="none"/>',
+    next: '<path d="M18 5v14"/><path d="M5 5.5 15.5 12 5 18.5z" fill="currentColor" stroke="none"/>',
+    loop: '<path d="m17 2 4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>',
+    'loop-off': '<path d="m17 2 4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/><path d="M4 4l16 16"/>',
+    volume: '<path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/>',
+    'volume-mid': '<path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/>',
+    'volume-low': '<path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 10.5a2.5 2.5 0 0 1 0 3"/>',
+    mute: '<path d="M11 5 6 9H3v6h3l5 4z"/><path d="m16 9 5 6m0-6-5 6"/>',
+    formats: '<path d="m12 3-9 5 9 5 9-5-9-5Z"/><path d="m3 13 9 5 9-5"/>',
+    copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
+    flip: '<path d="M4 7h16M4 17h16"/><path d="m8 4-4 3 4 3M16 14l4 3-4 3"/>',
+    mode: '<path d="m6 9 6 6 6-6"/>',
+    check: '<path d="m5 12.5 4.5 4.5L19 7"/>'
+  };
+  const iconNames = {btnStruct:'struct', btnMeta:'meta', btnSave:'save', btnBg:'bg', btnOpts:'opts',
+    btnPlayPause:'play', btnPrevFrame:'prev', btnNextFrame:'next', btnLoop:'loop',
+    btnMute:'volume', btnPlay:'play', btnFormats:'formats'};
+  function iconMarkup(name) {
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' +
+      (ICONS[name] || '') + '</svg>';
+  }
+  function setIcon(el, name) {
+    if (!el) return;
+    el.dataset.icon = name;
+    el.innerHTML = iconMarkup(name);
+  }
+  window.MotionIcons = {set: setIcon, markup: iconMarkup};
+  document.querySelectorAll('[data-icon]').forEach(el => setIcon(el, el.dataset.icon));
   function button(id, options = {}) {
     const el = document.createElement('button');
     el.type = 'button';
@@ -10,7 +43,7 @@
     const icon = document.createElement('span');
     icon.className = 'icon';
     if (options.span) icon.id = options.span;
-    icon.textContent = options.icon || icons[id];
+    setIcon(icon, options.icon || iconNames[id] || 'meta');
     el.append(icon);
     if (id === 'btnPlay') {
       icon.id = 'iconPlay';
@@ -18,7 +51,7 @@
       const pause = document.createElement('span');
       pause.id = 'iconPause';
       pause.className = 'icon';
-      pause.textContent = '\ue769';
+      setIcon(pause, 'pause');
       el.append(pause);
     }
     return el;
@@ -152,8 +185,8 @@
     },
     volumeIcon(volume, muted) {
       const el = byId('volumeIcon');
-      if (el) el.textContent = muted || volume < .01 ? '\uE74F' :
-        volume < .34 ? '\uE993' : volume < .67 ? '\uE994' : '\uE767';
+      if (el) setIcon(el, muted || volume < .01 ? 'mute' :
+        volume < .34 ? 'volume-low' : volume < .67 ? 'volume-mid' : 'volume');
     },
     progress(event) {
       const rect = byId('progressWrap').getBoundingClientRect();
@@ -181,12 +214,14 @@
       return show;
     },
     setPlaying(playing) {
-      byId('btnPlayPause').querySelector('.icon').textContent = playing ? '\uE769' : '\uE768';
+      const icon = byId('btnPlayPause')?.querySelector('.icon');
+      if (icon) setIcon(icon, playing ? 'pause' : 'play');
     },
     setLoop(loop) {
       const button = byId('btnLoop');
       button.classList.toggle('active', loop);
-      button.querySelector('.icon').textContent = loop ? '\uE777' : '\uE8D8';
+      const icon = button.querySelector('.icon');
+      if (icon) setIcon(icon, loop ? 'loop' : 'loop-off');
     },
     bindShortcuts(step, play, meta, structure, show, extra = {}) {
       const actions = Object.assign(Object.create(null), {

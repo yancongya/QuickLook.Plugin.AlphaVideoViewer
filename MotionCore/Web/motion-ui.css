@@ -1,5 +1,6 @@
 .btn { background: transparent; border: none; color: var(--fg); width: 32px; height: 32px; cursor: pointer; display: flex; align-items: center; justify-content: center; border-radius: 4px; transition: all 0.15s; flex-shrink: 0; position: relative; }
-.icon { font-family: 'Segoe MDL2 Assets', 'Segoe Fluent Icons'; font-size: 14px; }
+.icon { display: inline-flex; align-items: center; justify-content: center; width: 1em; height: 1em; font-size: 14px; line-height: 1; flex-shrink: 0; }
+.icon svg { display: block; width: 100%; height: 100%; }
 #topBar .btn { width: 24px; height: 24px; background: transparent; border: none; color: var(--fg); cursor: pointer; display: flex; align-items: center; justify-content: center; border-radius: 2px; transition: background 0.1s; }
 #topBar .btn:hover { background: rgba(255,255,255,0.1); }
 #topBar .btn .icon { font-size: 12px; }

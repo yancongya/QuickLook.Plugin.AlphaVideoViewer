@@ -77,8 +77,8 @@
     : '<span><span id="perfDot"></span><span id="perfTitle">信息与性能</span></span>') +
     '<span id="perfFrameLabel">0 / 0</span>' +
     (compact
-      ? '<button type="button" class="perf-copy-btn" id="btnCopyMeta" title="复制摘要"><span class="icon">&#xE8C8;</span></button>'
-      : '<button type="button" id="btnCopyPerf" title="复制摘要">&#xE8C8;</button><span id="perfDragGrip">⋮⋮</span>');
+      ? '<button type="button" class="perf-copy-btn" id="btnCopyMeta" title="复制摘要"><span class="icon" data-icon="copy"></span></button>'
+      : '<button type="button" id="btnCopyPerf" title="复制摘要"><span class="icon" data-icon="copy"></span></button><span id="perfDragGrip">⋮⋮</span>');
   panel.append(header);
   const grid = document.createElement('div');
   grid.id = 'perfMetaGrid';

@@ -156,8 +156,11 @@
         .dropMenu .mode-item:hover { background: rgba(255,255,255,0.1); }
         .dropMenu .mode-item .mi-check {
             margin-left: auto; padding-left: 12px;
-            font-size: 12px; visibility: hidden;
+            width: 12px; height: 12px;
+            display: inline-flex; align-items: center; justify-content: center;
+            visibility: hidden;
         }
+        .dropMenu .mode-item .mi-check svg { width: 100%; height: 100%; display: block; }
         .dropMenu .mode-item.checked .mi-check { visibility: visible; }
         .dropMenu .mode-item.disabled { opacity: 0.4; cursor: default; }
         .dropMenu .mode-item.disabled:hover { background: transparent; }
@@ -207,26 +210,26 @@
 
         <!-- Top-right toolbar -->
         <div id="topBar"><button class="btn" id="btnFlip" title="切换拼接方式">
-                <span class="icon">&#xE8AB;</span>
+                <span class="icon" data-icon="flip"></span>
             </button>
 <button class="btn" id="btnMode" title="预览模式">
-                <span class="icon">&#xE70D;</span>
+                <span class="icon" data-icon="mode"></span>
             </button></div>
         <div id="modeMenu" class="dropMenu">
-            <div class="mode-item" data-mode="auto"><span class="mi-label">自动</span><span class="mi-check">&#xE73E;</span></div>
-            <div class="mode-item" data-mode="alpha"><span class="mi-label">透明合成</span><span class="mi-check">&#xE73E;</span></div>
-            <div class="mode-item" data-mode="alphaOnly"><span class="mi-label">仅 Alpha 遮罩</span><span class="mi-check">&#xE73E;</span></div>
-            <div class="mode-item" data-mode="video"><span class="mi-label">普通视频</span><span class="mi-check">&#xE73E;</span></div>
+            <div class="mode-item" data-mode="auto"><span class="mi-label">自动</span><span class="mi-check" data-icon="check"></span></div>
+            <div class="mode-item" data-mode="alpha"><span class="mi-label">透明合成</span><span class="mi-check" data-icon="check"></span></div>
+            <div class="mode-item" data-mode="alphaOnly"><span class="mi-label">仅 Alpha 遮罩</span><span class="mi-check" data-icon="check"></span></div>
+            <div class="mode-item" data-mode="video"><span class="mi-label">普通视频</span><span class="mi-check" data-icon="check"></span></div>
         </div>
         <div id="sideMenu" class="dropMenu">
             <div class="mode-head mi-label">Alpha 位置</div>
-            <div class="mode-item" data-side="auto"><span class="mi-label">自动识别</span><span class="mi-check">&#xE73E;</span></div>
+            <div class="mode-item" data-side="auto"><span class="mi-label">自动识别</span><span class="mi-check" data-icon="check"></span></div>
             <div class="mode-head mi-label">半幅拼接</div>
-            <div class="mode-item" data-side="left"><span class="mi-label">左</span><span class="mi-check">&#xE73E;</span></div>
-            <div class="mode-item" data-side="right"><span class="mi-label">右</span><span class="mi-check">&#xE73E;</span></div>
-            <div class="mode-item" data-side="top"><span class="mi-label">上</span><span class="mi-check">&#xE73E;</span></div>
-            <div class="mode-item" data-side="bottom"><span class="mi-label">下</span><span class="mi-check">&#xE73E;</span></div>
-            <div class="mode-item" data-side="nextvap"><span class="mi-label">下一个四分幅候选</span><span class="mi-check">&#xE73E;</span></div>
+            <div class="mode-item" data-side="left"><span class="mi-label">左</span><span class="mi-check" data-icon="check"></span></div>
+            <div class="mode-item" data-side="right"><span class="mi-label">右</span><span class="mi-check" data-icon="check"></span></div>
+            <div class="mode-item" data-side="top"><span class="mi-label">上</span><span class="mi-check" data-icon="check"></span></div>
+            <div class="mode-item" data-side="bottom"><span class="mi-label">下</span><span class="mi-check" data-icon="check"></span></div>
+            <div class="mode-item" data-side="nextvap"><span class="mi-label">下一个四分幅候选</span><span class="mi-check" data-icon="check"></span></div>
         </div>
 
         <!-- Unified bottom-right Info & Performance overlay -->
