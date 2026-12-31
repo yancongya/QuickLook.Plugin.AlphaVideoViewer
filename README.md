@@ -42,7 +42,7 @@ A [QuickLook](https://github.com/QL-Win/QuickLook) plugin for previewing **alpha
 - **Export & viewing aids**: save the current frame as a transparent PNG beside the video, `Ctrl+C` to copy the transparent PNG, checkerboard/white/black/custom backgrounds, zoom and pan
 - **Native WPF shell**: monochrome loading indicator, monochrome gray/white UI, and full Chinese/English localization
 
-## Preview
+## Screenshots
 
 Real plugin panel screenshots generated from the WPF/WebView2 panel by `Scripts/capture-screenshots.ps1` (1000×700 CSS viewport at 2×, `vap_demo.mp4`) and a 56-second screen recording from the current desktop build:
 
