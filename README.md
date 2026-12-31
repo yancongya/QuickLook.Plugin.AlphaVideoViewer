@@ -33,8 +33,8 @@ A [QuickLook](https://github.com/QL-Win/QuickLook) plugin for previewing **alpha
 
 ## Features
 
-- **Metadata-first detection**: a Tencent VAP v2 `vapc` box provides exact `rgbFrame` / `aFrame` coordinates; assets without it go through Media Foundation frame probing (skipping black keyframes and checking foreground chroma)
-- **Strict takeover**: only `vapc` files or frames explicitly confirmed as `AlphaLike` are handled; ordinary MP4/MOV/M4V files fall back to QuickLook's built-in VideoViewer, with filename markers (`_alpha`, `.alpha`, `-alpha`, `_vap`, `.vap`, `-vap`) available to force takeover
+- **Metadata-first detection** checks VAP `vapc` (including [Vap Pro samples](https://github.com/Tencent/vap/blob/master/MIGRATION.md)) and embedded YYEVA configuration. Without metadata, Smart requires matching mattes at three distinct timestamps in the same layout.
+- **Alpha Video detection**. Hold the preview mode button and choose Smart (default), Metadata only or Relaxed (two frames). Both plugins share this setting on subsequent opens. Filename overrides take priority by default. For minimal false positives choose Metadata only and disable filename overrides. Short, flat or untagged clips may fall back to QuickLook. Basic compositing excludes encrypted files and dynamic resource replacement.
 - **WebGL compositing**: a minimal self-written compositor samples two source regions from one frame texture, outputs premultiplied `rgb × alpha`, and is driven by `requestVideoFrameCallback` so the GPU stays idle while paused; includes an Alpha-only grayscale debug view
 - **Streaming video input**: loads video through a `WebResourceRequested` + `RangeStream` virtual route (`https://alphavideo.local/`) without duplicating the whole file as a base64 string
 - **Playback & frame tools**: frame stepping (`←` / `→`), `Space` play/pause, speed cycling (`0.5x` / `1x` / `1.5x` / `2x`), progress seek, loop, volume, preview-mode and layout switching
@@ -63,7 +63,7 @@ https://github.com/user-attachments/assets/63008fd4-4942-4028-bef5-a741ddf75c10
 ## Usage
 
 1. Select a supported `.mp4`, `.mov`, or `.m4v` file in File Explorer
-2. Press Space; the plugin opens when `vapc` metadata or frame probing confirms an alpha-split asset (or the filename carries a force marker)
+2. Press Space; the plugin opens when VAP or YYEVA metadata or frame probing confirms an alpha-split asset (or the filename carries a force marker)
 3. Switch preview mode/layout, step frames, inspect performance, or export a transparent PNG
 
 | Action | How |
@@ -82,7 +82,7 @@ https://github.com/user-attachments/assets/63008fd4-4942-4028-bef5-a741ddf75c10
 
 ## Notes and caveats
 
-- **Routing boundary**: only `.mp4` / `.mov` / `.m4v` are considered. Strict mode takes over only `vapc` metadata or confirmed `AlphaLike` files; other videos are released to the built-in VideoViewer
+- **Routing boundary**. Only `.mp4`, `.mov` and `.m4v` are checked. Uncertain matches go back to QuickLook.
 - **Detection limits**: `.vap` / ZIP / JSON / YYEVA metadata is not parsed and dynamic elements are not restored; quadrant-mask layouts are inferred from pixels and composited with the inferred rectangles
 - **Out of scope**: `.gif`, `.webm`, and other transparent containers are not handled
 - **PNG export**: the current frame is written beside the source video as `<name>_<timestamp>.png`, so that directory must be writable
@@ -133,9 +133,9 @@ powershell -STA -ExecutionPolicy Bypass -File Scripts/test-cli.ps1 -ScreenshotPa
 
 This repository owns only the Alpha Video format business: the `Format` in `Plugin.cs` handles the `.mp4` / `.mov` / `.m4v` `vapc` metadata and pixel-probe detection plus the standalone entry point (Priority 100), while `Probing/`, `AlphaVideoViewerPanel` and `Resources/Web` own probing, transparent-compositing adaptation and runtime assets.
 
-The shared WPF shell, WebView2 lifecycle, message bridge, export, localization, common player controls, background interaction, performance sampling and shared web layout/interactions are maintained in `MotionViewer.Core/Shared` and synchronized into this repository as the `MotionCore/` snapshot (with a `manifest.json` hash) by `sync-motion-core.py`. Do not edit `MotionCore/` by hand: change the shared core at its source, sync it, then verify and build both the standalone and aggregate plugins.
+The shared WPF shell, WebView2 lifecycle, message bridge, export, localization, common player controls, background interaction, performance sampling and shared web layout/interactions are maintained in the shared core inside the `quicklook-plugin-ship` Skill (`core/Shared`) and synchronized into this repository as the `MotionCore/` snapshot (with a `manifest.json` hash) by `sync-motion-core.py`. Do not edit `MotionCore/` by hand: change the shared core at its source, sync it, then verify and build both the standalone and aggregate plugins.
 
-[QuickLook.Plugin.MotionViewer](https://github.com/yancongya/QuickLook.Plugin.MotionViewer) is the aggregate four-format preview plugin (Priority 101, with a format takeover menu) and reuses the same shared core and four format modules. In the aggregate workspace, `scripts/build-motion.ps1` first syncs the core snapshots automatically and then builds MotionViewer directly from the latest format-module sources, so shared-core fixes and format-business updates in this repository flow into the aggregate preview plugin on its next build. The standalone plugin keeps its own Priority and package and is released separately.
+[QuickLook.Plugin.MotionViewer](https://github.com/yancongya/QuickLook.Plugin.MotionViewer) is the aggregate four-format preview plugin (Priority 101, with a format takeover menu) and reuses the same shared core and four format modules. In the aggregate workspace, `scripts/build-motion.ps1` first syncs the core snapshots automatically, then runs `sync-motion-modules.py` to copy the shared core and four format modules into the aggregate `QuickLook.Plugin.MotionViewer/` snapshot before building it, so shared-core fixes and format-business updates in this repository flow into the aggregate preview plugin on its next build. The standalone plugin keeps its own Priority and package and is released separately.
 
 ## Feedback
 

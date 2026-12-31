@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -23,6 +23,7 @@ namespace QuickLook.Plugin.AlphaVideoViewer.Probing
     /// </summary>
     public class VapMetadata
     {
+        public bool IsYy;
         public double VideoW;         // 整帧宽（归一化分母）
         public double VideoH;         // 整帧高
         public double OutW;           // 输出内容宽 = info.w
@@ -58,19 +59,10 @@ namespace QuickLook.Plugin.AlphaVideoViewer.Probing
     }
 
     /// <summary>
-    /// 轻量 ISO BMFF（MP4/MOV/M4V）容器探测：只读 ftyp、tkhd、mvhd 与 vapc box，不解码任何帧，毫秒级完成。
-    /// vapc（腾讯 VAP v2 顶级盒）存在且可解析时直接定案为 Vapc 布局，后续不再走几何/像素判定。
-    ///
-    /// 判定放宽为「可被对半切分」而不是「严格 2:1」——真实产业素材（腾讯 VAP、字节 AlphaPlayer、
-    /// YYEVA）的 alpha 半区普遍做了降采样，整帧几乎不会正好 2:1。规则：
-    ///   · 长边沿其法线方向切半，切出的内容矩形宽高比落在 [MIN_SPLIT, MAX_SPLIT] → 接管
-    ///   · 方向由长短边决定：宽 &gt; 高 → SideBySide；高 &gt; 宽 → TopBottom
-    ///   · 16:9(1.78) 切半后内容 0.89:1（等价 1.125，超出上限）→ 不接管；
-    ///     9:16 竖屏同理，从 2.5 起才可能命中，但 9:16=0.5625 落在下限之外 → 不接管
-    /// 误判风险由前端像素自检（一半近灰度）+ 「普通视频模式」开关兜住。
-    /// 结果按路径缓存 60 秒（QuickLook 对同一文件先 CanHandle 后 View，必须命中缓存；期间文件被改动则立即失效）。
+    /// MP4/MOV/M4V container pass. Validate VAP/YYEVA rectangles against the track.
+    /// Geometry alone is never sufficient for automatic routing.
     /// </summary>
-    public static class Mp4Probe
+    public static partial class Mp4Probe
     {
         // 切半后内容矩形的长/短边比允许区间；1.0 = 正方形内容（严格 2:1 素材）
         private const double MinContentAspect = 1.0;
@@ -79,7 +71,7 @@ namespace QuickLook.Plugin.AlphaVideoViewer.Probing
         private const double SquareEpsilon = 0.02;
 
         private const long MaxMoovSize = 64L * 1024 * 1024;
-        private const long MaxVapcSize = 64L * 1024;
+        private const long MaxVapcSize = 2L * 1024 * 1024;
         private static readonly TimeSpan CacheTtl = TimeSpan.FromSeconds(60);
         private static readonly ConcurrentDictionary<string, ProbeResult> Cache =
             new ConcurrentDictionary<string, ProbeResult>();
@@ -142,35 +134,6 @@ namespace QuickLook.Plugin.AlphaVideoViewer.Probing
                 byte[] moov, vapc;
                 ScanTopLevel(fs, out moov, out vapc);
 
-                // vapc 是腾讯 VAP 的官方权威对位信息：命中即定案，几何初筛与像素自检全部让位
-                if (vapc != null)
-                {
-                    var vap = ParseVapc(vapc);
-                    if (vap != null)
-                    {
-                        double vapDuration = 0.0;
-                        if (moov != null)
-                        {
-                            foreach (var child in Boxes(moov, 0, moov.Length))
-                            {
-                                if (child.Key != "mvhd") continue;
-                                ReadDuration(child.Value, out vapDuration);
-                                break;
-                            }
-                        }
-
-                        return new ProbeResult
-                        {
-                            Width = (int)Math.Round(vap.VideoW),
-                            Height = (int)Math.Round(vap.VideoH),
-                            Layout = AlphaLayout.Vapc,
-                            Vap = vap,
-                            DurationSeconds = vapDuration,
-                            CheckedAt = DateTime.Now
-                        };
-                    }
-                }
-
                 if (moov == null) return None();
 
                 int bestW = 0, bestH = 0;
@@ -196,6 +159,14 @@ namespace QuickLook.Plugin.AlphaVideoViewer.Probing
                 }
 
                 if (bestW <= 0 || bestH <= 0) return None();
+
+                var meta = vapc == null ? ParseYy(moov,bestW,bestH) : ParseVapc(vapc);
+                if (meta != null && meta.VideoW == bestW && meta.VideoH == bestH)
+                    return new ProbeResult {
+                        Width=bestW, Height=bestH, Layout=AlphaLayout.Vapc, Vap=meta,
+                        DurationSeconds=duration, CheckedAt=DateTime.Now
+                    };
+                if (vapc != null) return None();
 
                 double longSide = Math.Max(bestW, bestH);
                 double shortSide = Math.Min(bestW, bestH);
@@ -316,7 +287,7 @@ namespace QuickLook.Plugin.AlphaVideoViewer.Probing
 
                 var rgb = ReadRect(info.TryGetValue("rgbFrame", out var rf) ? rf : null, videoW, videoH);
                 var alpha = ReadRect(info.TryGetValue("aFrame", out var af) ? af : null, videoW, videoH);
-                if (rgb == null || alpha == null) return null;
+                if (!Disjoint(rgb,alpha) || !(outW <= videoW && outH <= videoH)) return null;
 
                 int fps = info.TryGetValue("fps", out var fpsObj) ? Convert.ToInt32(fpsObj) : 0;
                 bool isVapx = info.TryGetValue("isVapx", out var vapxObj) && Convert.ToInt32(vapxObj) != 0;
@@ -352,9 +323,8 @@ namespace QuickLook.Plugin.AlphaVideoViewer.Probing
             double y = Convert.ToDouble(arr[1]);
             double w = Convert.ToDouble(arr[2]);
             double h = Convert.ToDouble(arr[3]);
-            if (w <= 0 || h <= 0) return null;
-            const double tol = 1.0;
-            if (x < -tol || y < -tol || x + w > videoW + tol || y + h > videoH + tol) return null;
+            if (!(x >= 0 && y >= 0 && w > 0 && h > 0)) return null;
+            if (x + w > videoW || y + h > videoH) return null;
             return new[]
             {
                 Math.Max(0, x / videoW),

@@ -26,7 +26,7 @@ namespace QuickLook.Plugin.AlphaVideoViewer
         private double[] _vapAlphaRect;
         private double _vapOutW;
         private double _vapOutH;
-        private bool _isVapx;
+        private bool _isVapx, _isYy;
 
         public AlphaVideoViewerPanel() : base("alpha-player.html", "AlphaVideoViewer") { }
 
@@ -38,13 +38,14 @@ namespace QuickLook.Plugin.AlphaVideoViewer
             _rawHeight = height;
         }
 
-        public void SetVapRects(double[] rgbRect, double[] alphaRect, double outW, double outH, bool isVapx = false)
+        public void SetVapRects(double[] rgbRect, double[] alphaRect, double outW, double outH, bool isVapx = false, bool isYy = false)
         {
             _vapRgbRect = rgbRect;
             _vapAlphaRect = alphaRect;
             _vapOutW = outW;
             _vapOutH = outH;
             _isVapx = isVapx;
+            _isYy = isYy;
         }
 
         protected override void Navigate(string htmlPath)
@@ -60,6 +61,13 @@ namespace QuickLook.Plugin.AlphaVideoViewer
                 CoreWebView2HostResourceAccessKind.Allow);
 
             // 走虚拟域名而不是 file:///：ES module import 在 file:// 下会被 CORS 拦掉
+            _webView.CoreWebView2.WebMessageReceived += (sender,args) =>
+            {
+                if (args.Source != "https://alphaassets.local/alpha-player.html" ||
+                    !args.WebMessageAsJson.StartsWith("\"alpha-policy|", StringComparison.Ordinal)) return;
+                try { AlphaPolicy.Save(args.TryGetWebMessageAsString()); }
+                catch(Exception ex) { Debug.WriteLine(ex.Message); }
+            };
             OpenPlayer("https://alphaassets.local/alpha-player.html");
         }
 
@@ -236,6 +244,8 @@ namespace QuickLook.Plugin.AlphaVideoViewer
                     rawHeight = _rawHeight,
                     fileSize = fi.Length,
                     isVapx = _isVapx,
+                    policy = AlphaPolicy.Read(),
+                    isYy = _isYy,
                     // vapc 元数据（归一化矩形 + 输出尺寸）；无 vapc 时为 null，前端走像素自检
                     vapc = _vapRgbRect != null && _vapAlphaRect != null
                         ? (object)new

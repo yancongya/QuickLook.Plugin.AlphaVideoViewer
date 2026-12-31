@@ -1,7 +1,8 @@
-param(
+﻿param(
     [string]$Sample = "",
     [int]$TimeoutSeconds = 12,
     [switch]$VerifyFeatures,
+    [switch]$VerifyPolicy,
     [switch]$ShowWindow,
     [string]$ScreenshotPath = ""
 )
@@ -26,6 +27,8 @@ $tempDir = Join-Path ([System.IO.Path]::GetTempPath()) ("alpha-cli-" + [Guid]::N
 New-Item -ItemType Directory -Path $tempDir -Force | Out-Null
 $env:TEMP = $tempDir
 $env:TMP = $tempDir
+$oldSettingsRoot = $env:MOTIONVIEWER_SETTINGS_ROOT
+if ($VerifyPolicy) { $env:MOTIONVIEWER_SETTINGS_ROOT = $tempDir }
 
 if ($VerifyFeatures) {
     $tempSample = Join-Path $tempDir (Split-Path -Leaf $Sample)
@@ -148,7 +151,25 @@ try {
             param($s2, $e2)
             $raw = $e2.WebMessageAsJson
             Write-Host ("WebMsg     : " + $raw)
-            if ($raw -match '"type"\s*:\s*"loaded"') { $script:loaded = $true }
+            if ($raw -match '"type"\s*:\s*"loaded"') {
+                $script:loaded = $true
+                if ($VerifyPolicy) {
+                    $script:wv.CoreWebView2.ExecuteScriptAsync(@"
+(function(){
+ const box=document.getElementById('detectPolicy');
+ const mode=document.getElementById('policyMode');
+ const marker=document.getElementById('allowMarker');
+ if(!box.hidden && mode.value==='smart' && marker.checked){
+    mode.value='metadata';
+    marker.checked=false;
+    mode.dispatchEvent(new Event('change',{bubbles:true}));
+ }
+ window.chrome.webview.postMessage({type:'cliPolicyDone'});
+})();
+"@) | Out-Null
+                }
+            }
+            if($VerifyPolicy -and $raw -match 'cliPolicyDone'){ $script:win.Close() }
             if ($raw -match '"type"\s*:\s*"error"') {
                 $script:errMsg = $raw
                 $script:win.Close()
@@ -166,7 +187,7 @@ try {
                     $script:win.Close()
                 }
             }
-            if ($raw -match 'auto-detect:|vapc metadata:') {
+            if (!$VerifyPolicy -and $raw -match 'auto-detect:|vapc metadata:') {
                 if ($VerifyFeatures -and -not $script:verifyStarted) {
                     $script:verifyStarted = $true
                     $script:delayTimer = New-Object System.Windows.Threading.DispatcherTimer
@@ -249,9 +270,13 @@ try {
         }
     }
 
+    if ($VerifyPolicy) {
+        if([IO.File]::ReadAllText("$tempDir\AlphaVideoViewer.policy") -ne 'metadata|off'){throw 'Detection settings did not persist'}
+    }
     Write-Host "CLI test PASSED."
 }
 finally {
+    $env:MOTIONVIEWER_SETTINGS_ROOT = $oldSettingsRoot
     $env:TEMP = $origTemp
     $env:TMP = $origTmp
     if ($tempDir -and (Test-Path $tempDir)) {

@@ -3,6 +3,7 @@
 <head>
     <meta charset="utf-8">
     <link rel="stylesheet" href="motion-ui.css">
+    <link rel="stylesheet" href="motion-inspector.css">
 <style>
         :root {
             --bg: #202020;
@@ -197,6 +198,36 @@
 
         /* Toast notification */
 
+        /* Channel inspector panel */
+        #structPanel {
+            position: absolute; top: 36px; right: 8px; bottom: 42px;
+            width: 336px; min-width: 260px; max-width: 520px;
+            background: var(--control-bg); border: 1px solid rgba(255,255,255,0.12);
+            border-radius: 6px; color: var(--fg); font-size: 11px; z-index: 21;
+            display: none; flex-direction: column; box-shadow: 0 6px 20px rgba(0,0,0,0.45);
+        }
+        #structPanel.show { display: flex; }
+        #structResizeL { position: absolute; top: 0; left: 0; bottom: 0; width: 6px; cursor: ew-resize; z-index: 3; }
+        #structResizeL:hover { background: rgba(255,255,255,0.18); border-top-left-radius: 6px; border-bottom-left-radius: 6px; }
+        .struct-top { display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-bottom: 1px solid rgba(255,255,255,0.1); flex-shrink: 0; font-weight: 600; }
+        #structTitle { flex-shrink: 0; font-size: 12px; white-space: nowrap; }
+        #structSearch { flex: 1; min-width: 0; padding: 3px 8px; background: rgba(0,0,0,0.25); border: 1px solid rgba(255,255,255,0.14); border-radius: 4px; color: var(--fg); font-size: 11px; outline: none; user-select: text; }
+        #structSearch:focus { border-color: var(--accent); }
+        #btnStructClose { width: 20px; height: 20px; border: none; background: transparent; color: var(--fg-alt); cursor: pointer; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 12px; flex-shrink: 0; }
+        #btnStructClose:hover { background: rgba(255,255,255,0.1); color: var(--fg); }
+        .struct-header { display: grid; grid-template-columns: 1fr 68px 64px; gap: 6px; padding: 6px 12px; background: rgba(255,255,255,0.04); border-bottom: 1px solid rgba(255,255,255,0.1); font-size: 10px; color: var(--fg-alt); flex-shrink: 0; }
+        .struct-body { flex: 1; overflow-y: auto; padding: 4px 6px; min-height: 0; }
+        .struct-body::-webkit-scrollbar, .mi-resource-view::-webkit-scrollbar { width: 4px; }
+        .struct-body::-webkit-scrollbar-thumb, .mi-resource-view::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 2px; }
+        .s-row { display: grid; grid-template-columns: 1fr 68px 64px; gap: 6px; align-items: center; min-height: 30px; padding: 3px 6px; border-radius: 5px; cursor: pointer; margin-bottom: 1px; transition: background 0.12s; }
+        .s-row:hover { background: rgba(255,255,255,0.08); }
+        .s-row.selected { background: rgba(255,255,255,0.16); color: #fff; }
+        .s-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .s-type { font-size: 9px; padding: 2px 5px; border-radius: 4px; background: rgba(255,255,255,0.08); color: #b8c4d0; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
+        .s-type.t-channel { background: rgba(132,199,199,0.16); color: #a9dede; }
+        .s-num { text-align: right; font-family: Consolas, monospace; font-size: 10px; color: var(--fg-alt); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .struct-footer { padding: 6px 10px; border-top: 1px solid rgba(255,255,255,0.1); font-size: 10px; color: var(--fg-alt); flex-shrink: 0; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+        .sf-tag { padding: 1px 6px; border-radius: 3px; background: rgba(255,255,255,0.07); color: var(--fg); font-size: 10px; white-space: nowrap; }
     </style>
 </head>
 <body>
@@ -220,6 +251,13 @@
             <div class="mode-item" data-mode="alpha"><span class="mi-label">透明合成</span><span class="mi-check" data-icon="check"></span></div>
             <div class="mode-item" data-mode="alphaOnly"><span class="mi-label">仅 Alpha 遮罩</span><span class="mi-check" data-icon="check"></span></div>
             <div class="mode-item" data-mode="video"><span class="mi-label">普通视频</span><span class="mi-check" data-icon="check"></span></div>
+            <div id="detectPolicy" hidden style="padding:8px 12px;border-top:1px solid #ffffff26;font-size:12px">
+                <label for="policyMode" id="policyLabel"></label>
+                <select id="policyMode" style="display:block;margin:6px 0;color:white;background:#303039;padding:4px">
+                    <option value="smart"></option><option value="metadata"></option><option value="relaxed"></option>
+                </select>
+                <label><input type="checkbox" id="allowMarker"> <span id="markerLabel"></span></label>
+            </div>
         </div>
         <div id="sideMenu" class="dropMenu">
             <div class="mode-head mi-label">Alpha 位置</div>
@@ -230,6 +268,19 @@
             <div class="mode-item" data-side="top"><span class="mi-label">上</span><span class="mi-check" data-icon="check"></span></div>
             <div class="mode-item" data-side="bottom"><span class="mi-label">下</span><span class="mi-check" data-icon="check"></span></div>
             <div class="mode-item" data-side="nextvap"><span class="mi-label">下一个四分幅候选</span><span class="mi-check" data-icon="check"></span></div>
+        </div>
+
+        <!-- Channel & asset inspector panel -->
+        <div id="structPanel">
+            <div id="structResizeL"></div>
+            <div class="struct-top"></div>
+            <div class="struct-header" id="structHeader">
+                <div class="struct-col" id="colName">通道</div>
+                <div class="struct-col" id="colType">类型</div>
+                <div class="struct-col num" id="colSize">尺寸</div>
+            </div>
+            <div class="struct-body" id="structBody"></div>
+            <div class="struct-footer" id="structFooter"></div>
         </div>
 
         <!-- Unified bottom-right Info & Performance overlay -->
@@ -249,6 +300,7 @@
     <script src="motion-layout.js" data-features="centerPlay muted compactHeader"></script>
     <script src="motion-ui.js"></script>
     <script src="motion-interactions.js"></script>
+    <script src="motion-inspector.js"></script>
 <script src="perf-profiler.js"></script>
     <script>
     (function() {
@@ -315,7 +367,42 @@
             'PERF_Avg': {zh:'平均',en:'AVG'},
             'PERF_Min': {zh:'最低',en:'MIN'},
             'PERF_Max': {zh:'最高',en:'MAX'},
-            'PERF_Budget': {zh:'预算',en:'Budget'}
+            'PERF_Budget': {zh:'预算',en:'Budget'},
+            'BTN_Struct': {zh:'通道与资源 (F)',en:'Channels & Assets (F)'},
+            'STRUCT_Title': {zh:'通道与资源',en:'Channels & Assets'},
+            'STRUCT_Search': {zh:'筛选通道...',en:'Filter channels...'},
+            'STRUCT_Hint': {zh:'提示：点击查看当前帧通道，双击查看说明',en:'Tip: click to inspect current-frame channels, double-click for details'},
+            'STRUCT_Empty': {zh:'没有匹配的通道',en:'No matching channels'},
+            'COL_Name': {zh:'名称',en:'Name'},
+            'COL_Type': {zh:'类型',en:'Type'},
+            'COL_Size': {zh:'尺寸',en:'Size'},
+            'CH_Composite': {zh:'合成画面',en:'Composited frame'},
+            'CH_CompositeType': {zh:'合成',en:'Composite'},
+            'CH_Rgb': {zh:'RGB 画面',en:'RGB image'},
+            'CH_RgbType': {zh:'RGB',en:'RGB'},
+            'CH_Mask': {zh:'Alpha 遮罩',en:'Alpha mask'},
+            'CH_MaskType': {zh:'Alpha',en:'Alpha'},
+            'CH_Source': {zh:'源视频帧',en:'Source frame'},
+            'CH_SourceType': {zh:'原视频',en:'Source'},
+            'CH_CompositeNote': {zh:'当前帧实时合成结果，跟随拼接方案与预览模式',en:'Live composite of the current frame, following packing and preview mode'},
+            'CH_RgbNote': {zh:'从当前视频帧提取的 RGB 区域，不代表可编辑图层',en:'RGB region extracted from the current video frame; not an editable layer'},
+            'CH_MaskNote': {zh:'从当前视频帧提取的 Alpha 区域（灰度为遮罩）',en:'Alpha region extracted from the current video frame (luma as mask)'},
+            'CH_SourceNote': {zh:'视频文件当前帧完整画面，未分离拼接区域',en:'Full current frame of the source video; split regions are not separated'},
+            'CH_RgbUnavailable': {zh:'当前没有可用的 RGB 拼接区域',en:'No RGB split region is available'},
+            'CH_MaskUnavailable': {zh:'当前没有可用的 Alpha 遮罩区域',en:'No Alpha mask region is available'},
+            'MI_Loading': {zh:'加载预览…',en:'Loading preview…'},
+            'MI_Missing': {zh:'缺失资源',en:'Missing asset'},
+            'MI_MissingNote': {zh:'无法读取当前帧通道数据',en:'Unable to read the current frame channel'},
+            'MI_Error': {zh:'无法解码',en:'Undecodable'},
+            'MI_ErrorNote': {zh:'通道预览无法解码',en:'Channel preview could not be decoded'},
+            'MI_TabLayers': {zh:'通道',en:'Channels'},
+            'MI_TabResources': {zh:'通道图',en:'Channel images'},
+            'MI_ResourcesEmpty': {zh:'没有可预览的通道',en:'No previewable channels'},
+            'MI_Refs': {zh:'对应通道',en:'Channel'},
+            'MI_Source': {zh:'当前帧通道',en:'Current-frame channel'},
+            'MI_SourceNote': {zh:'按当前播放位置实时截取，不包含可编辑图层',en:'Captured live at the current playback position; no editable layers'},
+            'MI_CompositeSource': {zh:'合成画面',en:'Composited frame'},
+            'MI_CompositeSourceNote': {zh:'由当前 RGB 与 Alpha 通道实时合成',en:'Composited live from the current RGB and Alpha channels'}
         };
         var lang = (navigator.language || 'zh').startsWith('zh') ? 'zh' : 'en';
         var _t = _defaultT;
@@ -363,6 +450,17 @@
         var progressFill = document.getElementById('progressFill');
         var timeEl = document.getElementById('time');
         var toastEl = document.getElementById('toast');
+        var btnStruct = document.getElementById('btnStruct');
+        var structPanel = document.getElementById('structPanel');
+        var structTitleEl = document.getElementById('structTitle');
+        var structSearchEl = document.getElementById('structSearch');
+        var structBodyEl = document.getElementById('structBody');
+        var structFooterEl = document.getElementById('structFooter');
+        var colNameEl = document.getElementById('colName');
+        var colTypeEl = document.getElementById('colType');
+        var colSizeEl = document.getElementById('colSize');
+        var structVisible = false, structResize = { active: false, startX: 0, origW: 0 }, structFilter = '';
+        var alphaInspector = null, alphaSelected = null, alphaRefreshTimer = 0;
 
         var compositor = null, blobUrl = null;
         var isPlaying = false, isLooping = true, isDragging = false;
@@ -374,7 +472,22 @@
         // 当前生效的拼接方案
         var candidates = [], current = null, lastScores = null;
         // 宿主下发的 vapc 元数据（腾讯 VAP 官方对位坐标，已归一化）；非 null 时跳过像素自检
-        var hostVapc = null;
+        var hostVapc = null, isYy = false;
+        function setupPolicy(policy) {
+            if (!policy) return;
+            var box=document.getElementById('detectPolicy'), select=document.getElementById('policyMode');
+            var marker=document.getElementById('allowMarker'), zh=lang==='zh';
+            box.hidden=false;
+            document.getElementById('policyLabel').textContent=zh?'下次预览时接管':'Open next time';
+            document.getElementById('markerLabel').textContent=zh?'允许文件名强制识别':'Allow filename override';
+            var labels=zh?['智能识别','仅官方元数据','宽松识别']:['Smart detection','Metadata only','Relaxed detection'];
+            labels.forEach(function(label,i){select.options[i].textContent=label;});
+            select.value=policy.Mode;
+            marker.checked=policy.AllowMarker;
+            box.onchange=function(){
+                window.chrome.webview.postMessage('alpha-policy|'+select.value+'|'+(marker.checked?'on':'off'));
+            };
+        }
         var SPEEDS = [0.5, 1, 1.5, 2];
         var speedIdx = 1;
 
@@ -410,11 +523,30 @@
             document.querySelector('.swatch[data-bg="black"]').title = T('BG_Black');
             customColor.title = T('BG_Custom');
             statusEl.textContent = T('STATUS_Loading');
+            if (btnStruct) btnStruct.title = T('BTN_Struct');
+            if (structTitleEl) structTitleEl.textContent = T('STRUCT_Title');
+            if (structSearchEl) structSearchEl.placeholder = T('STRUCT_Search');
+            if (colNameEl) colNameEl.textContent = T('COL_Name');
+            if (colTypeEl) colTypeEl.textContent = T('COL_Type');
+            if (colSizeEl) colSizeEl.textContent = T('COL_Size');
+            alphaRefreshInspectorLabels();
+            if (structVisible) refreshAlphaStructure(false);
             updateModeBtn();
             updateInfo();
             if (metaPinned || perfOverlay.classList.contains('show')) updateMetaPanel();
         };
         applyI18n();
+        if (btnStruct && structPanel) {
+            MotionUI.bindStructure({
+                toggle: toggleStructure,
+                resize: structResize,
+                limit: 520,
+                filter: function (value) {
+                    structFilter = value;
+                    refreshAlphaStructure(false);
+                }
+            });
+        }
 
         // 默认约定 Alpha 素材无声：初始静音
         var volume = 0;
@@ -492,7 +624,7 @@
 
         function packLabel(c) {
             if (!c) return '-';
-            if (c.pack === 'vapc') return T('PACK_Vapc');
+            if (c.pack === 'vapc') return isYy ? 'YYEVA' : T('PACK_Vapc');
             return c.pack === 'half' ? T('PACK_Half') : T('PACK_Vap');
         }
         function sideLabel(c) {
@@ -1079,6 +1211,7 @@
                 setActive(true);
                 updateModeBtn();
             }
+            scheduleAlphaStructureRefresh();
         }
 
         // vapc 元数据路径（腾讯 VAP v2 官方对位坐标）：不做像素自检，精确矩形直通合成器。
@@ -1100,7 +1233,7 @@
             packingAuto = true;
             autoResolved = 'alpha';
             autoChecked = true;
-            autoNote = T('AUTO_Metadata');
+            autoNote = isYy ? 'YYEVA' : T('AUTO_Metadata');
             await applyPacking(cand, cand._lg);
             log('vapc metadata: rgb=[' + cand.rgb.join(',') + '] alpha=[' + cand.alpha.join(',') +
                 '] out=' + cand.outW + 'x' + cand.outH);
@@ -1124,6 +1257,7 @@
             updateInfo();
             if (metaPinned || perfOverlay.classList.contains('show')) updateMetaPanel();
             showToast(T('MODE_Video'));
+            scheduleAlphaStructureRefresh();
         }
 
         // 自动模式识别为不可拼接（或遮罩异常）时：按普通视频渲染，但保留 viewMode='auto'
@@ -1137,6 +1271,7 @@
             updateInfo();
             if (metaPinned || perfOverlay.classList.contains('show')) updateMetaPanel();
             showToast(T('MODE_Video'));
+            scheduleAlphaStructureRefresh();
         }
 
         function enterAlphaMode(alphaOnly) {
@@ -1156,6 +1291,7 @@
             updateInfo();
             if (metaPinned || perfOverlay.classList.contains('show')) updateMetaPanel();
             showToast(T(alphaOnly ? 'MODE_AlphaOnly' : 'MODE_Alpha'));
+            scheduleAlphaStructureRefresh();
         }
 
         function updateModeBtn() {
@@ -1398,8 +1534,9 @@
         }
 
         srcVideo.addEventListener('play', function() { isPlaying = true; updatePlayBtn(); });
-        srcVideo.addEventListener('pause', function() { isPlaying = false; updatePlayBtn(); });
-        srcVideo.addEventListener('ended', function() { isPlaying = false; updatePlayBtn(); });
+        srcVideo.addEventListener('pause', function() { isPlaying = false; updatePlayBtn(); scheduleAlphaStructureRefresh(); });
+        srcVideo.addEventListener('ended', function() { isPlaying = false; updatePlayBtn(); scheduleAlphaStructureRefresh(); });
+        srcVideo.addEventListener('seeked', function() { scheduleAlphaStructureRefresh(); });
 
         MotionUI.bindTimeline({
             drag: active => { isDragging = active; },
@@ -1436,6 +1573,277 @@
             btnSpeed.title = T('OPT_Speed') + ' (' + r + 'x)';
         });
 
+        // --- Channel & asset inspector (shared MotionInspector core; no per-layer runtime API) ---
+        function alphaChannelLabels() {
+            return {
+                hint: T('STRUCT_Hint'),
+                source: T('MI_Source'),
+                sourceNote: T('MI_SourceNote'),
+                loading: T('MI_Loading'),
+                missing: T('MI_Missing'),
+                missingNote: T('MI_MissingNote'),
+                error: T('MI_Error'),
+                errorNote: T('MI_ErrorNote'),
+                channel: T('MI_TabLayers'),
+                channelNote: T('CH_RgbUnavailable'),
+                composite: T('CH_Composite'),
+                compositeNote: T('CH_CompositeNote'),
+                tabLayers: T('MI_TabLayers'),
+                tabResources: T('MI_TabResources'),
+                resourcesEmpty: T('MI_ResourcesEmpty'),
+                refs: T('MI_Refs'),
+                actionLocate: '',
+                actionIsolate: '',
+                actionHide: '',
+                actionExport: '',
+                multiSelected: ''
+            };
+        }
+
+        function alphaRefreshInspectorLabels() {
+            if (!alphaInspector) return;
+            alphaInspector.setLabels(alphaChannelLabels());
+            if (!alphaInspector.stats().selectedId) {
+                if (structFooterEl) structFooterEl.textContent = T('STRUCT_Hint');
+            }
+        }
+
+        function alphaVideoReady() {
+            return !!(srcVideo && srcVideo.readyState >= 2 && srcVideo.videoWidth && srcVideo.videoHeight);
+        }
+
+        function alphaFullFrameDataUrl() {
+            if (!alphaVideoReady()) return null;
+            var w = srcVideo.videoWidth, h = srcVideo.videoHeight;
+            var scale = Math.min(1, 512 / Math.max(w, h));
+            var dw = Math.max(1, Math.round(w * scale)), dh = Math.max(1, Math.round(h * scale));
+            var cv = document.createElement('canvas');
+            cv.width = dw; cv.height = dh;
+            var ctx = cv.getContext('2d');
+            try { ctx.drawImage(srcVideo, 0, 0, dw, dh); } catch (e) { return null; }
+            try { return cv.toDataURL('image/png'); } catch (e) { return null; }
+        }
+
+        function alphaCompositeDataUrl() {
+            if (viewMode === 'video') return alphaFullFrameDataUrl();
+            if (compositor && typeof compositor.capture === 'function') {
+                try {
+                    var data = compositor.capture();
+                    if (data) return data;
+                } catch (e) { /* fall through to source frame */ }
+            }
+            return alphaFullFrameDataUrl();
+        }
+
+        function alphaMaskDataUrl(rect) {
+            if (!alphaVideoReady() || !Array.isArray(rect) || rect.length < 4) return null;
+            var sx = Math.max(0, Math.round(rect[0] * srcVideo.videoWidth));
+            var sy = Math.max(0, Math.round(rect[1] * srcVideo.videoHeight));
+            var sw = Math.max(1, Math.round(rect[2] * srcVideo.videoWidth));
+            var sh = Math.max(1, Math.round(rect[3] * srcVideo.videoHeight));
+            var scale = Math.min(1, 512 / Math.max(sw, sh));
+            var dw = Math.max(1, Math.round(sw * scale)), dh = Math.max(1, Math.round(sh * scale));
+            var cv = document.createElement('canvas');
+            cv.width = dw; cv.height = dh;
+            var ctx = cv.getContext('2d', { willReadFrequently: true });
+            try { ctx.drawImage(srcVideo, sx, sy, sw, sh, 0, 0, dw, dh); } catch (e) { return null; }
+            try {
+                var img = ctx.getImageData(0, 0, dw, dh);
+                var d = img.data;
+                for (var i = 0; i < d.length; i += 4) {
+                    var lum = Math.round(0.287 * d[i] + 0.589 * d[i + 1] + 0.114 * d[i + 2]);
+                    d[i] = lum; d[i + 1] = lum; d[i + 2] = lum; d[i + 3] = 255;
+                }
+                ctx.putImageData(img, 0, 0);
+                return cv.toDataURL('image/png');
+            } catch (e) { return null; }
+        }
+
+        function alphaRectDataUrl(rect) {
+            if (!alphaVideoReady() || !Array.isArray(rect) || rect.length < 4) return null;
+            var sx = Math.max(0, Math.round(rect[0] * srcVideo.videoWidth));
+            var sy = Math.max(0, Math.round(rect[1] * srcVideo.videoHeight));
+            var sw = Math.max(1, Math.round(rect[2] * srcVideo.videoWidth));
+            var sh = Math.max(1, Math.round(rect[3] * srcVideo.videoHeight));
+            var scale = Math.min(1, 512 / Math.max(sw, sh));
+            var dw = Math.max(1, Math.round(sw * scale)), dh = Math.max(1, Math.round(sh * scale));
+            var cv = document.createElement('canvas');
+            cv.width = dw; cv.height = dh;
+            var ctx = cv.getContext('2d');
+            try { ctx.drawImage(srcVideo, sx, sy, sw, sh, 0, 0, dw, dh); return cv.toDataURL('image/png'); } catch (e) { return null; }
+        }
+
+        function alphaResolveChannel(resourceId) {
+            var dataUrl = null;
+            if (resourceId === 'alpha:channel:composite') dataUrl = alphaCompositeDataUrl();
+            else if (resourceId === 'alpha:channel:rgb') dataUrl = current && current.srcRgb ? alphaRectDataUrl(current.srcRgb) : null;
+            else if (resourceId === 'alpha:channel:mask') dataUrl = current && current.srcAlpha ? alphaMaskDataUrl(current.srcAlpha) : null;
+            else if (resourceId === 'alpha:channel:source') dataUrl = alphaFullFrameDataUrl();
+            if (!dataUrl) return null;
+            return { dataUrl: dataUrl };
+        }
+
+        function alphaRectDims(rect) {
+            if (!Array.isArray(rect) || rect.length < 4 || !vw || !vh) return null;
+            return {
+                w: Math.max(1, Math.round(rect[2] * vw)),
+                h: Math.max(1, Math.round(rect[3] * vh))
+            };
+        }
+
+        function alphaBuildChannelItems() {
+            var items = [];
+            var compW = current && current.outRect ? current.outRect[0] : vw;
+            var compH = current && current.outRect ? current.outRect[1] : vh;
+            var mode = modeLabel ? modeLabel() : viewMode;
+            items.push({
+                id: 'channel_composite',
+                kind: 'channel',
+                name: T('CH_Composite'),
+                typeLabel: T('CH_CompositeType'),
+                width: compW || 0,
+                height: compH || 0,
+                sizeText: compW && compH ? compW + '×' + compH : '-',
+                resourceId: 'alpha:channel:composite',
+                sourceLabel: T('MI_CompositeSource'),
+                sourceNote: T('MI_CompositeSourceNote'),
+                placeholderNote: T('CH_CompositeNote'),
+                detail: { channel: 'composite', mode: viewMode, modeLabel: mode, packing: current ? packLabel(current) : null, out: compW && compH ? [compW, compH] : null },
+                capabilities: { locate: false, isolate: false, hide: false, export: false },
+                attrs: [{ label: T('META_Mode'), value: mode }]
+            });
+
+            var rgbDims = alphaRectDims(current && current.srcRgb);
+            var rgbItem = {
+                id: 'channel_rgb',
+                kind: 'channel',
+                name: T('CH_Rgb'),
+                typeLabel: T('CH_RgbType'),
+                width: rgbDims ? rgbDims.w : 0,
+                height: rgbDims ? rgbDims.h : 0,
+                sizeText: rgbDims ? rgbDims.w + '×' + rgbDims.h : '-',
+                resourceId: rgbDims ? 'alpha:channel:rgb' : '',
+                sourceLabel: T('MI_Source'),
+                sourceNote: T('CH_RgbNote'),
+                placeholderNote: T('CH_RgbUnavailable'),
+                detail: { channel: 'rgb', rect: current && current.srcRgb ? current.srcRgb.slice() : null, mode: viewMode, packing: current ? packLabel(current) : null },
+                capabilities: { locate: false, isolate: false, hide: false, export: false }
+            };
+            if (!rgbDims) rgbItem.placeholderKind = 'channel';
+            items.push(rgbItem);
+
+            var maskDims = alphaRectDims(current && current.srcAlpha);
+            var maskItem = {
+                id: 'channel_mask',
+                kind: 'channel',
+                name: T('CH_Mask'),
+                typeLabel: T('CH_MaskType'),
+                width: maskDims ? maskDims.w : 0,
+                height: maskDims ? maskDims.h : 0,
+                sizeText: maskDims ? maskDims.w + '×' + maskDims.h : '-',
+                resourceId: maskDims ? 'alpha:channel:mask' : '',
+                sourceLabel: T('MI_Source'),
+                sourceNote: T('CH_MaskNote'),
+                placeholderNote: T('CH_MaskUnavailable'),
+                detail: { channel: 'mask', rect: current && current.srcAlpha ? current.srcAlpha.slice() : null, mode: viewMode, packing: current ? packLabel(current) : null },
+                capabilities: { locate: false, isolate: false, hide: false, export: false }
+            };
+            if (!maskDims) maskItem.placeholderKind = 'channel';
+            items.push(maskItem);
+
+            items.push({
+                id: 'channel_source',
+                kind: 'channel',
+                name: T('CH_Source'),
+                typeLabel: T('CH_SourceType'),
+                width: vw || 0,
+                height: vh || 0,
+                sizeText: vw && vh ? vw + '×' + vh : '-',
+                resourceId: 'alpha:channel:source',
+                sourceLabel: T('MI_Source'),
+                sourceNote: T('CH_SourceNote'),
+                placeholderNote: T('CH_SourceNote'),
+                detail: { channel: 'source', frame: vw && vh ? [vw, vh] : null, time: srcVideo ? srcVideo.currentTime : 0, duration: duration },
+                capabilities: { locate: false, isolate: false, hide: false, export: false }
+            });
+            return items;
+        }
+
+        function refreshAlphaStructure(invalidate) {
+            if (!structBodyEl) return;
+            if (!alphaInspector) createAlphaInspector();
+            var items = alphaBuildChannelItems();
+            if (structFilter) {
+                items = items.filter(function (it) {
+                    return it.name.toLowerCase().indexOf(structFilter) >= 0 || it.typeLabel.toLowerCase().indexOf(structFilter) >= 0;
+                });
+            }
+            var html = '';
+            items.forEach(function (it) {
+                html += '<div class="s-row" data-row-id="' + it.id + '">'
+                    + '<div class="s-name" title="' + MotionUI.escapeHtml(it.name) + '"><span class="s-thumb" aria-hidden="true"></span><span class="s-name-text">' + MotionUI.escapeHtml(it.name) + '</span></div>'
+                    + '<div class="s-type t-channel">' + MotionUI.escapeHtml(it.typeLabel) + '</div>'
+                    + '<div class="s-num">' + MotionUI.escapeHtml(it.sizeText || '-') + '</div>'
+                    + '</div>';
+            });
+            if (!items.length) {
+                html = '<div style="padding:16px 10px;color:var(--fg-alt);text-align:center;">' + MotionUI.escapeHtml(T('STRUCT_Empty') || 'No matching entries') + '</div>';
+            }
+            structBodyEl.innerHTML = html;
+            alphaInspector.setItems(items);
+            if (invalidate) alphaInspector.invalidateAll();
+            window.__alphaInspector = alphaInspector;
+            window.__miStats = function () { return alphaInspector ? alphaInspector.stats() : null; };
+        }
+
+        function createAlphaInspector() {
+            if (alphaInspector || !window.MotionInspector) return alphaInspector;
+            alphaInspector = window.MotionInspector.create({
+                panel: structPanel,
+                body: structBodyEl,
+                footer: structFooterEl,
+                labels: alphaChannelLabels(),
+                resolve: alphaResolveChannel,
+                multiSelect: false,
+                rowSelector: '.s-row[data-row-id]',
+                nameSelector: '.s-name',
+                nameTextSelector: '.s-name-text',
+                onSelect: function (item) { alphaSelected = item || null; },
+                onSelectionChange: function (list, primary) { alphaSelected = primary || null; },
+                onEscape: function () { alphaSelected = null; },
+                onActivate: function (item) {
+                    if (!item) return;
+                    alphaSelected = item;
+                    showToast(item.name + ' · ' + (item.sourceNote || ''));
+                }
+            });
+            if (structVisible) alphaInspector.setOpen(true);
+            window.__alphaInspector = alphaInspector;
+            window.__alphaChannelItems = function () { return alphaBuildChannelItems(); };
+            window.__miStats = function () { return alphaInspector ? alphaInspector.stats() : null; };
+            return alphaInspector;
+        }
+
+        function scheduleAlphaStructureRefresh() {
+            if (!structVisible || alphaRefreshTimer) return;
+            alphaRefreshTimer = setTimeout(function () {
+                alphaRefreshTimer = 0;
+                if (structVisible) refreshAlphaStructure(true);
+            }, 120);
+        }
+
+        function toggleStructure(force) {
+            structVisible = typeof force === 'boolean' ? force : !structVisible;
+            if (structVisible) {
+                setModeMenu(false); setSideMenu(false); closeMetaPanel();
+                colorPicker.classList.remove('show');
+            }
+            if (btnStruct) btnStruct.classList.toggle('pinned', structVisible);
+            if (structPanel) structPanel.classList.toggle('show', structVisible);
+            if (alphaInspector) alphaInspector.setOpen(structVisible);
+            if (structVisible) refreshAlphaStructure(true);
+        }
+
         function capturePngDataUrl() {
             if (viewMode !== 'video' && compositor && compositor.capture) {
                 return compositor.capture();
@@ -1467,8 +1875,16 @@
             sendCaptureMessage('saveImage', 'TOAST_Saved');
         });
 
-        MotionUI.bindShortcuts(stepFrame, btnPlay, null, null, showControls, {
-            copy: () => sendCaptureMessage('copyImage', 'TOAST_Copied')
+        MotionUI.bindShortcuts(stepFrame, btnPlay, null, toggleStructure, showControls, {
+            copy: () => sendCaptureMessage('copyImage', 'TOAST_Copied'),
+            escape: function () {
+                if (alphaInspector && alphaInspector.stats().selectedId) return;
+                if (structVisible) toggleStructure(false);
+                setModeMenu(false);
+                setSideMenu(false);
+                closeMetaPanel();
+                colorPicker.classList.remove('show');
+            }
         });
         // --- Load ---
         function decode(msgBase64) {
@@ -1503,6 +1919,8 @@
                 fileSize = msg.fileSize || 0;
                 isVapx = !!msg.isVapx;
                 hostVapc = msg.vapc || null;
+                isYy=!!msg.isYy;
+                setupPolicy(msg.policy);
                 viewMode = 'auto';
                 autoResolved = 'alpha';
                 packingAuto = true;
@@ -1519,6 +1937,11 @@
                 setModeMenu(false);
                 setSideMenu(false);
                 updateModeBtn();
+                if (alphaInspector) {
+                    alphaInspector.clearSelection();
+                    alphaInspector.invalidateAll();
+                }
+                alphaSelected = null;
 
                 if (compositor) { try { compositor.destroy(); } catch (e) { } compositor = null; }
                 srcVideo.pause();
@@ -1552,8 +1975,6 @@
                 updateInfo();
                 updatePlayBtn();
                 if (!rafId) rafId = requestAnimationFrame(tick);
-                if (window.chrome && window.chrome.webview)
-                    window.chrome.webview.postMessage({type:'loaded'});
                 log('metadata ' + vw + 'x' + vh + ', ' + candidates.length + ' candidates');
 
                 if (hostVapc && hostVapc.rgb && hostVapc.alpha) {
@@ -1562,7 +1983,10 @@
                     await buildCompositor();
                     await runAutoDetect();
                 }
+                if (window.chrome && window.chrome.webview)
+                    window.chrome.webview.postMessage({type:'loaded'});
                 srcVideo.play().catch(function() { });
+                scheduleAlphaStructureRefresh();
             } catch (err) {
                 fail(err.message || String(err));
             }

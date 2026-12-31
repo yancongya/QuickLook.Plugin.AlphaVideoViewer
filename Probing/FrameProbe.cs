@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Concurrent;
 using System.Runtime.InteropServices;
 
@@ -6,26 +6,17 @@ namespace QuickLook.Plugin.AlphaVideoViewer.Probing
 {
     public enum SplitCheck
     {
-        /// <summary>某帧呈现「近灰度遮罩半 + 有色内容半」→ 像拼接素材，接管</summary>
+        /// <summary>多个独立时间戳上的遮罩和画面指向同一布局。</summary>
         AlphaLike,
-        /// <summary>解码成功且出现过「没有任何近灰度半」的帧（典型普通视频，两半都彩色）→ 交回原生播放器</summary>
+        /// <summary>颜色、轮廓或多帧证据不足。</summary>
         NotAlpha,
-        /// <summary>解码失败 / 尺寸不符 / 只遇到无法定论的帧（单色、半黑）→ 不定论，沿用几何初筛结果</summary>
+        /// <summary>无法判定，交回宿主。</summary>
         Unknown,
     }
 
     /// <summary>
-    /// 在 Mp4Probe 的几何初筛之上叠加一道「解码自检」：用 Media Foundation 解几帧真实画面，
-    /// 确认存在「近灰度遮罩半 + 有色内容半」的拼接特征才接管；典型普通视频（两半都彩色）交回原生 VideoViewer。
-    ///
-    /// 设计要点：
-    ///   · 同步 IMFSourceReader（不传回调即同步），跑在调用方线程（CanHandle 在 UI 线程），几帧封顶、不读完整文件；
-    ///   · 单调安全：只会把「确认普通」的从接管改成交回原生；任何异常/取不到解码器/尺寸不符/单色歧义都返回
-    ///     Unknown，由调用处沿用几何初筛 → 绝不因自检失败而误杀真实素材（宁漏勿抢）；
-    ///   · 只读像素不渲染、不建窗口、不依赖 WPF 合成。
-    /// COM 方法通过手工 vtable 派发调用（取对象虚表槽指针转委托），只依赖槽序号；导出函数用 DllImport。
-    /// 假定 x64（QuickLook 为 x64）：x64 下 COM StdCall 即标准调用约定，首个 IntPtr 参数即 this。
-    /// 判据与前端逐帧自检同族（一半近灰 × 另一半有色），阈值偏保守。
+    /// Only metadata-free candidates reach Media Foundation. Samples are read synchronously;
+    /// the time budget limits additional reads, not an individual blocking codec call.
     /// </summary>
     public static class FrameProbe
     {
@@ -38,9 +29,9 @@ namespace QuickLook.Plugin.AlphaVideoViewer.Probing
         private const double ContentGrayMax = 0.70;
         private const double ContentChromaMin = 16.0;
 
-        private static readonly double[] SeekFractions = { 0.10, 0.30, 0.50, 0.70, 0.88 };
+        private static readonly double[] SeekFractions = { 0.0, 0.26, 0.51, 0.74, 0.88 };
         private const int SequentialLimit = 24;
-        private const long MaxTime100ns = 36_000L * 10_000_000L; // 1 小时上限
+        private const int ProbeBudgetMs = 800;
 
         // vtable 槽（含 IUnknown 0..2；序号取自 Windows SDK v7.0A 的 mfreadwrite.h 与 mfobjects.h 中 *Vtbl 结构声明顺序）
         // IMFSourceReader 运行时虚表直接以 IUnknown 起手 + 自有方法（不铺 IMFMediaEventGenerator/IMFMediaSource 继承链）：
@@ -69,10 +60,12 @@ namespace QuickLook.Plugin.AlphaVideoViewer.Probing
         // QuickLook tests viewers sequentially on the same thread. Share one definite
         // negative across assembly boundaries. Bump the key when pixel rules change.
         private static readonly LocalDataStoreSlot NegativeSlot = System.Threading.Thread.GetNamedDataSlot(
-            "QuickLook.MotionViewer.AlphaVideo.FrameProbe.NotAlpha.v1");
+            "QuickLook.MotionViewer.AlphaVideo.FrameProbe.NotAlpha.v3");
 
-        public static SplitCheck Check(string path, int width, int height, double durationSeconds)
+        public static SplitCheck Check(string path, int width, int height, double durationSeconds, bool relaxed = false)
         {
+            string key = (relaxed ? "loose:" : "smart:")+path;
+            if (Cache.Count > 512) Cache.Clear();
             long curLen = -1;
             DateTime curWrite = DateTime.MinValue;
             try
@@ -87,42 +80,50 @@ namespace QuickLook.Plugin.AlphaVideoViewer.Probing
             if (previous != null)
             {
                 System.Threading.Thread.SetData(NegativeSlot, null);
-                if (curLen >= 0 && previous.Item1 == path && previous.Item2 == curLen &&
+                if (curLen >= 0 && previous.Item1 == key && previous.Item2 == curLen &&
                     previous.Item3 == curWrite && previous.Item4 == width && previous.Item5 == height &&
                     System.Diagnostics.Stopwatch.GetTimestamp() - previous.Item6 < System.Diagnostics.Stopwatch.Frequency)
                 {
-                    Cache[path] = new CacheEntry { Result = SplitCheck.NotAlpha, FileLength = curLen, LastWriteTimeUtc = curWrite, At = DateTime.Now };
+                    Cache[key] = new CacheEntry { Result = SplitCheck.NotAlpha, FileLength = curLen, LastWriteTimeUtc = curWrite, At = DateTime.Now };
                     return SplitCheck.NotAlpha;
                 }
             }
 #endif
-            if (Cache.TryGetValue(path, out var hit) &&
+            if (Cache.TryGetValue(key, out var hit) &&
                 DateTime.Now - hit.At < CacheTtl &&
                 hit.FileLength == curLen &&
                 hit.LastWriteTimeUtc == curWrite)
                 return hit.Result;
 
             string diag;
-            var result = Check(path, width, height, durationSeconds, out diag);
+            var result = Check(path, width, height, durationSeconds, out diag, relaxed);
 #if MOTION_BUNDLE
             if (curLen >= 0 && result == SplitCheck.NotAlpha)
-                System.Threading.Thread.SetData(NegativeSlot, Tuple.Create(path, curLen, curWrite, width, height,
+                System.Threading.Thread.SetData(NegativeSlot, Tuple.Create(key, curLen, curWrite, width, height,
                     System.Diagnostics.Stopwatch.GetTimestamp()));
 #endif
             if (result != SplitCheck.Unknown)
-                Cache[path] = new CacheEntry { Result = result, FileLength = curLen, LastWriteTimeUtc = curWrite, At = DateTime.Now };
+                Cache[key] = new CacheEntry { Result = result, FileLength = curLen, LastWriteTimeUtc = curWrite, At = DateTime.Now };
             return result;
         }
 
-        public static SplitCheck Check(string path, int width, int height, double durationSeconds, out string diag)
+        public static SplitCheck Check(string path, int width, int height, double durationSeconds, out string diag, bool relaxed = false)
         {
             diag = null;
-            if (width <= 16 || height <= 16 || (long)width * height > 8_000_000L)
+            if (width <= 16 || height <= 16 || (long)width * height > 9_000_000L)
             {
                 diag = "dims out of range";
                 return SplitCheck.Unknown;
             }
 
+            // Ask the MF video processor for a compact RGB surface. Full resolution
+            // conversion and a second large contiguous copy are unnecessary for a matte.
+            if (Math.Max(width,height) > 320)
+            {
+                double ratio = 320.0 / Math.Max(width,height);
+                width = Math.Max(32,(int)(width*ratio/4)*4);
+                height = Math.Max(32,(int)(height*ratio/4)*4);
+            }
             if (!EnsureStarted())
             {
                 diag = "MFStartup failed / unavailable";
@@ -171,48 +172,47 @@ namespace QuickLook.Plugin.AlphaVideoViewer.Probing
                 hr = Reader_SetCurrentMediaType(reader, MF_SOURCE_READER_FIRST_VIDEO_STREAM, IntPtr.Zero, mediaType);
                 if (hr < 0) { diag = "SetCurrentMediaType hr=" + hr.ToString("X8"); return SplitCheck.Unknown; }
 
-                bool sawSplit = false, sawClear = false, sawAny = false;
-                if (durationSeconds > 0.0)
+                var analysis = new AlphaMaskAnalyzer { Relaxed=relaxed };
+                var timer = System.Diagnostics.Stopwatch.StartNew();
+                long last = -1;
+                bool timed = durationSeconds > 0 && durationSeconds < 3600;
+                bool sequential = !timed;
+                int reads = 0;
+                int required = relaxed ? 2 : 3;
+                // Decoder startup can dwarf steady-state cost in the host. Only
+                // extend the budget when a frame already has matching silhouettes.
+                bool WithinBudget() => timer.ElapsedMilliseconds <
+                    (analysis.Hits > 0 ? 2400 : ProbeBudgetMs);
+                for (int i = 0; i < SeekFractions.Length && WithinBudget(); i++)
                 {
-                    foreach (var frac in SeekFractions)
+                    long target = (long)(durationSeconds * SeekFractions[i] * 10000000);
+                    if (target > 0 && !sequential && Seek(reader, target) < 0) sequential = true;
+                    // MF seeks to a keyframe. A short clip may return the same one
+                    // at every seek. Walk forward instead of counting it repeatedly.
+                    FrameResult frame;
+                    do
                     {
-                        long t = (long)(durationSeconds * frac * 10_000_000.0);
-                        if (t <= 0 || t > MaxTime100ns) continue;
-                        if (Seek(reader, t) < 0) continue;
-                        FrameResult frame = FrameResult.None;
-                        string fDiag = null;
-                        for (int step = 0; step < 12; step++)
-                        {
-                            frame = ReadAndClassify(reader, width, height, out fDiag);
-                            if (frame == FrameResult.None) break;
-                            sawAny = true;
-                            if (fDiag == null || !fDiag.Contains("fg=0/")) break;
-                        }
-                        if (frame == FrameResult.None) continue;
-                        if (frame == FrameResult.Split) sawSplit = true;
-                        else if (frame == FrameResult.ClearNoMask) sawClear = true;
-                        else if (fDiag != null) diag = fDiag;
-                        if (sawSplit) break;
-                    }
-                }
-                else
-                {
-                    for (int i = 0; i < SequentialLimit; i++)
-                    {
-                        var frame = ReadAndClassify(reader, width, height, out string fDiag);
+                        long gap = sequential ? 900000 : 0;
+                        frame = ReadAndClassify(reader, width, height, analysis, last < 0 ? -1 : last+gap,
+                            out long stamp, out string detail);
                         if (frame == FrameResult.None) break;
-                        sawAny = true;
-                        if (frame == FrameResult.Split) { sawSplit = true; break; }
-                        if (frame == FrameResult.ClearNoMask) sawClear = true;
-                        else if (fDiag != null) diag = fDiag;
-                    }
+                        if (frame == FrameResult.Duplicate) sequential = true;
+                        else
+                        {
+                            last = stamp;
+                            diag = detail;
+                        }
+                    } while (frame == FrameResult.Duplicate && ++reads < SequentialLimit && WithinBudget());
+                    if (frame == FrameResult.None || frame == FrameResult.Duplicate) break;
+                    if (frame == FrameResult.ClearNoMask) break;
+                    if (analysis.Hits == 0 && i == 0 && frame == FrameResult.Ambiguous)
+                        timer.Restart(); // introductory black frame, start from the first seek
+                    if (analysis.Hits >= required) return SplitCheck.AlphaLike;
+                    if (analysis.Hits == 0 && i == 1 && frame == FrameResult.Ambiguous &&
+                        analysis.EmptyFrames >= 2) break;
+                    if (analysis.Hits + SeekFractions.Length-i-1 < required) break;
                 }
-
-                if (!sawAny) diag = "no frame decoded";
-                if (sawSplit) { diag = "split found"; return SplitCheck.AlphaLike; }
-                if (sawClear) { diag = "ordinary (both halves colorful)"; return SplitCheck.NotAlpha; }
-                diag = diag ?? "ambiguous only";
-                return SplitCheck.Unknown;
+                return last < 0 ? SplitCheck.Unknown : SplitCheck.NotAlpha;
             }
             catch (Exception ex)
             {
@@ -226,7 +226,7 @@ namespace QuickLook.Plugin.AlphaVideoViewer.Probing
             }
         }
 
-        private enum FrameResult { None, Split, ClearNoMask, Ambiguous }
+        private enum FrameResult { None, Duplicate, Split, ClearNoMask, Ambiguous }
 
         private static int Seek(IntPtr reader, long time100ns)
         {
@@ -235,15 +235,16 @@ namespace QuickLook.Plugin.AlphaVideoViewer.Probing
             return Reader_SetCurrentPosition(reader, ref timeFormat, ref pos);
         }
 
-        private static FrameResult ReadAndClassify(IntPtr reader, int width, int height, out string fDiag)
+        private static FrameResult ReadAndClassify(IntPtr reader, int width, int height, AlphaMaskAnalyzer analysis, long last, out long stamp, out string fDiag)
         {
             fDiag = null;
             int hr = Reader_ReadSample(reader, MF_SOURCE_READER_FIRST_VIDEO_STREAM, 0,
-                out _, out _, out _, out IntPtr sample);
+                out _, out _, out stamp, out IntPtr sample);
             if (hr < 0 || sample == IntPtr.Zero) return FrameResult.None;
 
             try
             {
+                if (stamp <= last) return FrameResult.Duplicate;
                 hr = Sample_ConvertToContiguousBuffer(sample, out IntPtr buffer);
                 if (hr < 0 || buffer == IntPtr.Zero) return FrameResult.None;
                 try
@@ -254,7 +255,7 @@ namespace QuickLook.Plugin.AlphaVideoViewer.Probing
                     {
                         long need = (long)width * height * 4;
                         if (curLen < need) return FrameResult.None; // 解码尺寸与容器不符
-                        return Classify(data, width, height, out fDiag);
+                        return Classify(data, width, height, analysis, out fDiag);
                     }
                     finally { Buffer_Unlock(buffer); }
                 }
@@ -263,7 +264,7 @@ namespace QuickLook.Plugin.AlphaVideoViewer.Probing
             finally { Marshal.Release(sample); }
         }
 
-        private static FrameResult Classify(IntPtr data, int width, int height, out string fDiag)
+        private static FrameResult Classify(IntPtr data, int width, int height, AlphaMaskAnalyzer analysis, out string fDiag)
         {
             fDiag = null;
             var s = new FrameStats();
@@ -286,16 +287,19 @@ namespace QuickLook.Plugin.AlphaVideoViewer.Probing
                 }
             }
 
-            if (AxisSplit(s.L, s.R) || AxisSplit(s.T, s.B)) return FrameResult.Split;
+            // An empty side of a vertical composition may also look gray. Never
+            // let the first color-only candidate suppress a better matching axis.
+            analysis.BeginFrame();
+            if ((IsMaskWithContent(s.L,s.R) && analysis.Measure(data,width,height,0,out fDiag)) ||
+                (IsMaskWithContent(s.R,s.L) && analysis.Measure(data,width,height,1,out fDiag)) ||
+                (IsMaskWithContent(s.T,s.B) && analysis.Measure(data,width,height,2,out fDiag)) ||
+                (IsMaskWithContent(s.B,s.T) && analysis.Measure(data,width,height,3,out fDiag)))
+                return FrameResult.Split;
+            if (fDiag != null) return FrameResult.Ambiguous;
             bool anyMask = s.L.IsMask() || s.R.IsMask() || s.T.IsMask() || s.B.IsMask();
             if (!anyMask) return FrameResult.ClearNoMask; // 没有近灰度半 → 明确是彩色普通视频
             fDiag = $"L(g={s.L.GrayRatio:F2},c={s.L.ChromaMean:F1},fg={s.L.FgN}/{s.L.N},fc={s.L.FgChroma:F1}) R(g={s.R.GrayRatio:F2},c={s.R.ChromaMean:F1},fg={s.R.FgN}/{s.R.N},fc={s.R.FgChroma:F1})";
             return FrameResult.Ambiguous; // 有一片灰但没找到明确的彩色另一半（单色/半黑）
-        }
-
-        private static bool AxisSplit(Region a, Region b)
-        {
-            return IsMaskWithContent(a, b) || IsMaskWithContent(b, a);
         }
 
         private static bool IsMaskWithContent(Region mask, Region content)

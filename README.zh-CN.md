@@ -33,8 +33,8 @@
 
 ## 功能特性
 
-- **元数据优先识别**：腾讯 VAP v2 的 `vapc` 盒直接给出精确的 `rgbFrame` / `aFrame` 坐标；没有 `vapc` 的素材走 Media Foundation 逐帧像素自检（自动跳过全黑片头关键帧并校验前景彩度）
-- **严格接管**：只接管 `vapc` 文件或经像素自检明确确认的 `AlphaLike` 素材；普通 MP4/MOV/M4V 交回 QuickLook 内置 VideoViewer，也可用文件名标记（`_alpha`、`.alpha`、`-alpha`、`_vap`、`.vap`、`-vap`）强制接管
+- **元数据优先识别**：检查 VAP 的 `vapc`（含 [Vap Pro 官方示例](https://github.com/Tencent/vap/blob/master/MIGRATION.md)）及 YYEVA 的内嵌配置。无配置时，智能模式要求至少三个不同时间戳的画面在同一方向匹配透明遮罩。
+- **透明视频接管**：长按预览模式按钮，选择智能识别（默认）、仅官方元数据或宽松识别（两帧）。设置与另一版本共享，下次打开文件生效。文件名强制识别默认优先，可单独关闭。希望尽量避免误接管时，选“仅官方元数据”并关闭文件名强制识别。无配置素材、纯色或过短动画可能交回系统。支持基础合成，不包含加密素材解密或动态资源替换。
 - **WebGL 合成**：自写极简合成器从同一帧纹理取两个源矩形，预乘输出 `rgb × alpha`，由 `requestVideoFrameCallback` 按帧驱动（暂停时 GPU 不空转）；支持仅 Alpha 灰度遮罩调试视图
 - **流式加载**：通过 `WebResourceRequested` + `RangeStream` 虚拟路由（`https://alphavideo.local/`）按字节切片读取视频，避免整文件 base64 内存拷贝
 - **播放与逐帧工具**：逐帧步进（`←` / `→`）、`Space` 播放/暂停、倍速循环（`0.5x` / `1x` / `1.5x` / `2x`）、进度条跳转、循环、音量、预览模式与拼接布局切换
@@ -63,7 +63,7 @@ https://github.com/user-attachments/assets/63008fd4-4942-4028-bef5-a741ddf75c10
 ## 使用方法
 
 1. 在资源管理器中选中受支持的 `.mp4`、`.mov` 或 `.m4v` 文件
-2. 按空格键；`vapc` 元数据或像素自检确认是 Alpha 拼接素材（或文件名带强制标记）时，插件会打开预览面板
+2. 按空格键；VAP 或 YYEVA 元数据或像素自检确认是 Alpha 拼接素材（或文件名带强制标记）时，插件会打开预览面板
 3. 在面板中切换预览模式/布局、逐帧检查、查看性能或导出透明 PNG
 
 | 操作 | 方式 |
@@ -82,7 +82,7 @@ https://github.com/user-attachments/assets/63008fd4-4942-4028-bef5-a741ddf75c10
 
 ## 注意事项
 
-- **路由边界**：只考虑 `.mp4` / `.mov` / `.m4v`。严格模式下只接管 `vapc` 元数据或像素自检确认的 `AlphaLike` 文件；其余视频交回内置 VideoViewer
+- **路由边界**：仅检测 `.mp4`、`.mov`、`.m4v`，证据不足时交回 QuickLook。
 - **识别限制**：不解析 `.vap` / ZIP / JSON / YYEVA 元数据，也不还原动态元素；象限遮罩布局由像素推断，并按推断出的矩形进行合成
 - **不适用范围**：`.gif`、`.webm` 等其他透明视频容器不在接管范围
 - **PNG 导出**：当前帧写到源视频旁，文件名为 `<名称>_<时间戳>.png`，因此该目录需要可写
@@ -133,9 +133,9 @@ powershell -STA -ExecutionPolicy Bypass -File Scripts/test-cli.ps1 -ScreenshotPa
 
 本仓库只维护 Alpha Video 格式业务：`Plugin.cs` 中的 `Format` 负责 `.mp4` / `.mov` / `.m4v` 的 `vapc` 元数据与像素自检判定及独立版入口（Priority 100），`Probing/`、`AlphaVideoViewerPanel` 与 `Resources/Web` 负责探测、透明合成适配和运行资源。
 
-公共 WPF 外壳、WebView2 生命周期、消息桥接、导出、界面语言、公共播放控件、背景交互、性能采样和通用 Web 布局/交互统一维护在 `MotionViewer.Core/Shared`，并通过 `sync-motion-core.py` 同步为本仓库的 `MotionCore/` 快照（带 `manifest.json` 哈希校验）。请不要手改 `MotionCore/`；公共改动应回到共享核心完成并同步，再分别验证和构建独立版与聚合版。
+公共 WPF 外壳、WebView2 生命周期、消息桥接、导出、界面语言、公共播放控件、背景交互、性能采样和通用 Web 布局/交互统一维护在 `quicklook-plugin-ship` Skill 的共享核心（`core/Shared`），并通过 `sync-motion-core.py` 同步为本仓库的 `MotionCore/` 快照（带 `manifest.json` 哈希校验）。请不要手改 `MotionCore/`；公共改动应回到共享核心完成并同步，再分别验证和构建独立版与聚合版。
 
-同系列的 [QuickLook.Plugin.MotionViewer](https://github.com/yancongya/QuickLook.Plugin.MotionViewer) 是四格式聚合预览插件（Priority 101，带格式接管菜单），复用同一套共享核心与四个格式模块。在总工作区中，`scripts/build-motion.ps1` 会先自动同步核心快照，再直接读取四个格式模块的最新源码构建总预览插件；因此共享核心修复和本仓库的格式业务更新会在总预览插件下一次构建时自动进入聚合版。独立插件保留自己的 Priority 和安装包，分别发布。
+同系列的 [QuickLook.Plugin.MotionViewer](https://github.com/yancongya/QuickLook.Plugin.MotionViewer) 是四格式聚合预览插件（Priority 101，带格式接管菜单），复用同一套共享核心与四个格式模块。在总工作区中，`scripts/build-motion.ps1` 会先自动同步核心快照，再通过 `sync-motion-modules.py` 把共享核心与四个格式模块同步到 `QuickLook.Plugin.MotionViewer/` 的聚合快照后构建总预览插件；因此共享核心修复和本仓库的格式业务更新会在总预览插件下一次构建时自动进入聚合版。独立插件保留自己的 Priority 和安装包，分别发布。
 
 ## 反馈
 

@@ -168,6 +168,14 @@ namespace MotionCore
                         if ((string)value == "copyImage") CopyImageToClipboard(raw);
                         else SaveImage(raw);
                         break;
+                    case "saveAsset":
+                        if (!msg.TryGetValue("data", out var assetData)) return;
+                        msg.TryGetValue("fileName", out var assetName);
+                        var assetRaw = assetData as string;
+                        if (string.IsNullOrEmpty(assetRaw)) return;
+                        if (assetRaw.StartsWith("data:", StringComparison.Ordinal)) assetRaw = assetRaw.Substring(assetRaw.IndexOf(',') + 1);
+                        SaveAsset(assetRaw, assetName?.ToString());
+                        break;
                 }
             }
             catch (Exception ex) { if (_webView != null) ShowError(ex.Message); }
@@ -277,6 +285,35 @@ namespace MotionCore
             try
             {
                 SaveCapturedPng(base64);
+            }
+            catch
+            {
+                // 忽略保存失败，前端已有提示
+            }
+        }
+
+        protected void SaveAsset(string base64, string fileName)
+        {
+            try
+            {
+                var bytes = Convert.FromBase64String(base64);
+                var dir = Path.GetDirectoryName(FilePath) ?? "";
+                var baseName = Path.GetFileNameWithoutExtension(FilePath);
+                var safeName = Path.GetFileName(fileName ?? "");
+                if (string.IsNullOrWhiteSpace(safeName)) safeName = "asset.png";
+                foreach (var ch in Path.GetInvalidFileNameChars())
+                    safeName = safeName.Replace(ch, '_');
+                if (string.IsNullOrWhiteSpace(safeName)) safeName = "asset.png";
+                var timestamp = DateTime.Now.ToString("yyyyMMdd_HHmmss");
+                var stem = $"{baseName}_{timestamp}_asset_{safeName}";
+                var savePath = Path.Combine(dir, stem);
+                var n = 2;
+                while (File.Exists(savePath))
+                {
+                    savePath = Path.Combine(dir, $"{baseName}_{timestamp}_asset_{n}_{safeName}");
+                    n++;
+                }
+                File.WriteAllBytes(savePath, bytes);
             }
             catch
             {

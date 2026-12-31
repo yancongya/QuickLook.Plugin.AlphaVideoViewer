@@ -1,9 +1,11 @@
 {
   "MotionCore.targets": "871d6ef2fea1a895e6b475d4d57424c6ad2bfbf134c1c5bdbb252d2bd6ecfa47",
   "MotionShell.xaml": "4596b1eb908bb2473f3af600558adc35cbb4cb0ea7609d0906391b3f98c0411e",
-  "MotionShell.xaml.cs": "173a7d57f58fb67b2e4e2138719f43c08f991c739326a97b54913a19c31ce49f",
+  "MotionShell.xaml.cs": "7e14f3d794b51a7e6cab362812722dd56b302e096d24f9e1dc11c18c6eb629c8",
   "MotionTrace.cs": "128e16d64081acf699d4549863c69421587a49df7a75756d94f7b632e088181b",
   "Viewer.cs": "c7a732e2a6c61a60169265b4b6351e8d56e81eae1f1bf5fa6ee7e7a1ee9e6ef3",
+  "Web/motion-inspector.css": "751e0890a5a8e6fd8f08566a9f02c1ee14b396d977078e98e854f06a73bda17e",
+  "Web/motion-inspector.js": "3863531b2fd779bc86f0e4bba2e62d5d63318c0750b1ca16f3343411fe0bb76d",
   "Web/motion-interactions.js": "f95098d2c33534625e98786ebc74e0b93007577448323849e3f447bcee30366b",
   "Web/motion-layout.js": "e5780ce035d31985847d034bd08c6d62832dce55c363a415af444bda54083931",
   "Web/motion-ui.css": "3f4834249a4cce216d138b9ec1510c69dee0095e84df025e894c9a28e1e7e5d4",
