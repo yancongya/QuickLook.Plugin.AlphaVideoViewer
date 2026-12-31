@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1068 720" role="img" aria-labelledby="title desc" data-run="paused">
-<title id="title">三级识别：元数据、几何初筛与像素自检</title><desc id="desc">AlphaVideoViewer 功能示意；分层 SVG 绘制的识别流程与素材图形，不是 Windows 实测截图。</desc>
+<title id="title">三级识别：元数据优先、几何初筛与多帧像素投票</title><desc id="desc">AlphaVideoViewer 功能示意；分层 SVG 绘制的识别流程与素材图形，不是 Windows 实测截图。</desc>
 <defs>
 <linearGradient id="page" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#0a0a0a"/><stop offset=".55" stop-color="#141414"/><stop offset="1" stop-color="#0a0a0a"/></linearGradient>
 <linearGradient id="bar" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#1e1e1e"/><stop offset="1" stop-color="#191919"/></linearGradient>
@@ -76,8 +76,8 @@ text{font-family:"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
 <rect x="556" y="88" width="4" height="104" rx="2" fill="#e8e8e8"/>
 <circle cx="596" cy="122" r="15" fill="#262626" stroke="#333333"/>
 <text x="596" y="127" class="t1 bold" text-anchor="middle" style="fill:#dcdcdc">1</text>
-<text x="624" y="118" class="t1 bold">vapc 元数据</text>
-<text x="624" y="142" class="t3">腾讯 VAP v2：读文件里的 vapc 盒，直接拿到官方对位坐标</text>
+<text x="624" y="118" class="t1 bold">VAP / YYEVA 元数据</text>
+<text x="624" y="142" class="t3">腾讯 VAP vapc 或 YYEVA 内嵌配置，直接拿到官方对位坐标</text>
 <text x="624" y="164" class="t3 mono" style="fill:#9c9c9c">rgbFrame / aFrame</text>
 <rect x="866" y="104" width="138" height="26" rx="13" fill="#262626" stroke="#333333"/>
 <text x="935" y="121" class="t3" text-anchor="middle" style="fill:#dcdcdc">命中即定案</text>
@@ -100,12 +100,12 @@ text{font-family:"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
 <rect x="556" y="344" width="4" height="116" rx="2" fill="#e8e8e8"/>
 <circle cx="596" cy="380" r="15" fill="#262626" stroke="#333333"/>
 <text x="596" y="385" class="t1 bold" text-anchor="middle" style="fill:#dcdcdc">3</text>
-<text x="624" y="374" class="t1 bold">像素自检</text>
-<text x="624" y="398" class="t3">解码几帧，逐个候选方案打分</text>
-<text x="624" y="422" class="t3">遮罩有多纯灰 × 画面有多彩 × 两块包围盒是否对齐</text>
+<text x="624" y="374" class="t1 bold">像素自检（可调策略）</text>
+<text x="624" y="398" class="t3">Media Foundation 抽样：智能 3 帧 / 宽松 2 帧</text>
+<text x="624" y="422" class="t3">同一布局下：遮罩纯灰 × 画面彩色 × 前景区域对位</text>
 <rect x="836" y="360" width="168" height="26" rx="13" fill="#262626" stroke="#333333"/>
-<text x="920" y="377" class="t3" text-anchor="middle" style="fill:#dcdcdc">通过 · 确认拼接</text>
-<text x="624" y="446" class="t3 mono" style="fill:#7c7c7c">score = weight × purity × color × align</text>
+<text x="920" y="377" class="t3" text-anchor="middle" style="fill:#dcdcdc">命中 · 确认 AlphaLike</text>
+<text x="624" y="446" class="t3 mono" style="fill:#7c7c7c">metadata → geometry → frame votes (3 / 2)</text>
 </g>
 <g class="result" filter="url(#soft)">
 <rect x="48" y="492" width="972" height="160" rx="12" fill="#101010" stroke="#2e2e2e"/>

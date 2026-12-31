@@ -1,4 +1,4 @@
-import { localizeExperience } from './experience-i18n.js';
+import { localizeExperience } from './experience-i18n.js?v=20261231-7';
 const assetPaths = {
   rgb: './assets/illustrations/demo-rgb.png',
   mask: './assets/illustrations/demo-mask.png'
@@ -14,7 +14,7 @@ const panelMarkup = {
     '<span class="xp-file-name">gift-effect.mp4</span><span class="xp-file-meta">MP4 · 1920 × 1080</span></button>',
     '<span class="xp-file-hint" data-file-hint>点击文件以选中</span>',
     '<div class="xp-preview" data-preview hidden><div class="xp-preview-head"><span><i></i><i></i><i></i> QuickLook</span><button type="button" data-action="preview-close" aria-label="关闭预览">×</button></div>',
-    '<div class="xp-preview-frame"><div class="xp-transparent"><canvas data-art="result" aria-label="灰度 Alpha 遮罩与 RGB 相乘得到的透明画面"></canvas></div><span class="xp-preview-tag">ALPHA PREVIEW</span></div>',
+    '<div class="xp-preview-frame"><div class="xp-transparent"><canvas data-art="result" aria-label="灰度 Alpha 遮罩与 RGB 相乘得到的透明画面"></canvas></div><span class="xp-preview-tag">透明预览</span></div>',
     '<div class="xp-preview-foot"><span>gift-effect.mp4</span><span>00:04 / 00:08</span></div></div>',
     '</div><div class="xp-bottom"><button class="xp-space-key" type="button" data-action="space"><kbd>SPACE</kbd><span data-space-label>打开预览</span></button><p class="xp-status" data-live aria-live="polite">先选中视频文件</p></div>',
     '</div>'
@@ -22,98 +22,98 @@ const panelMarkup = {
   detection: [
     '<div class="xp-shell xp-detection" data-run="paused" data-kind="split">',
     '<div class="dx-switch" role="group" aria-label="选择输入视频类型">',
-    '<button type="button" data-kind="vapc" aria-pressed="false">VAPC</button><button type="button" data-kind="split" aria-pressed="true">拼接素材</button><button type="button" data-kind="ordinary" aria-pressed="false">普通视频</button><button type="button" data-kind="unknown" aria-pressed="false">判断不明</button>',
+    '<button type="button" data-kind="vapc" aria-pressed="false">带官方信息</button><button type="button" data-kind="split" aria-pressed="true">透明拼接素材</button><button type="button" data-kind="ordinary" aria-pressed="false">普通视频</button><button type="button" data-kind="unknown" aria-pressed="false">拿不准</button>',
     '</div><div class="dx-flow">',
-    '<div class="dx-step" data-step="probe"><span>01 · HOST PROBE</span><strong data-value></strong><small data-detail></small></div>',
+    '<div class="dx-step" data-step="probe"><span>01 · 先看文件</span><strong data-value></strong><small data-detail></small></div>',
     '<i aria-hidden="true">→</i>',
-    '<div class="dx-step" data-step="pixels"><span>02 · PIXEL CHECK</span><strong data-value></strong><small data-detail></small></div>',
+    '<div class="dx-step" data-step="pixels"><span>02 · 抽帧确认</span><strong data-value></strong><small data-detail></small></div>',
     '<i aria-hidden="true">→</i>',
-    '<div class="dx-step" data-step="route"><span>03 · PREVIEW ROUTE</span><strong data-value></strong><small data-detail></small></div>',
+    '<div class="dx-step" data-step="route"><span>03 · 怎么预览</span><strong data-value></strong><small data-detail></small></div>',
     '</div><div class="dx-outcome" role="status" aria-live="polite"><span data-outcome-title></span><p data-outcome-copy></p></div>',
     '</div>'
   ].join(''),
   compositor: [
     '<div class="xp-shell xp-compositor" data-run="paused" data-composed="true">',
-    '<div class="xp-topline"><span>ONE FRAME TEXTURE</span><span>TWO SOURCE RECTANGLES</span></div>',
+    '<div class="xp-topline"><span>同一帧里的两个区域</span><span>颜色 + 遮罩</span></div>',
     '<div class="comp-layers">',
-    '<div class="comp-layer"><span class="comp-label">ALPHA · aFrame</span><div class="comp-canvas comp-checker"><canvas data-art="mask" aria-label="Alpha 源矩形"></canvas><i class="comp-rect" aria-hidden="true"></i></div><small>0 → 1 OPACITY</small></div>',
+    '<div class="comp-layer"><span class="comp-label">遮罩区域</span><div class="comp-canvas comp-checker"><canvas data-art="mask" aria-label="遮罩区域"></canvas><i class="comp-rect" aria-hidden="true"></i></div><small>越亮越不透明</small></div>',
     '<span class="comp-symbol" aria-hidden="true">×</span>',
-    '<div class="comp-layer"><span class="comp-label">RGB · rgbFrame</span><div class="comp-canvas"><canvas data-art="rgb" aria-label="RGB 源矩形"></canvas><i class="comp-rect" aria-hidden="true"></i></div><small>COLOUR SOURCE</small></div>',
+    '<div class="comp-layer"><span class="comp-label">颜色区域</span><div class="comp-canvas"><canvas data-art="rgb" aria-label="颜色区域"></canvas><i class="comp-rect" aria-hidden="true"></i></div><small>画面颜色</small></div>',
     '<span class="comp-symbol" aria-hidden="true">=</span>',
-    '<div class="comp-layer comp-output"><span class="comp-label">OUTPUT · RGBA</span><div class="comp-canvas comp-checker"><canvas data-art="result" aria-label="RGB 与 Alpha 合成输出"></canvas></div><small data-comp-result>PREMULTIPLIED</small></div>',
-    '</div><div class="comp-controls"><label for="scene-opacity"><span>遮罩强度 / ALPHA</span><output data-opacity-output>100%</output></label><input id="scene-opacity" type="range" min="0" max="100" value="100" data-opacity aria-label="调节 Alpha 遮罩强度"><button type="button" data-action="compose" aria-pressed="true">拆开展示</button></div>',
+    '<div class="comp-layer comp-output"><span class="comp-label">透明成品</span><div class="comp-canvas comp-checker"><canvas data-art="result" aria-label="透明成品"></canvas></div><small data-comp-result>颜色 × 透明度</small></div>',
+    '</div><div class="comp-controls"><label for="scene-opacity"><span>遮罩强度</span><output data-opacity-output>100%</output></label><input id="scene-opacity" type="range" min="0" max="100" value="100" data-opacity aria-label="调节遮罩强度"><button type="button" data-action="compose" aria-pressed="true">拆开展示</button></div>',
     '</div>'
   ].join(''),
   fallback: [
     '<div class="xp-shell xp-fallback" data-run="paused" data-kind="ordinary">',
-    '<div class="fb-switch" role="group" aria-label="选择自检结果">',
-    '<button type="button" data-kind="ordinary" aria-pressed="true">明确普通</button><button type="button" data-kind="alpha" aria-pressed="false">AlphaLike</button><button type="button" data-kind="unknown" aria-pressed="false">Unknown</button><button type="button" data-kind="empty" aria-pressed="false">近乎空白</button>',
-    '</div><div class="fb-flow"><div class="fb-file"><span>INPUT</span><b>gift-effect.mp4</b><small>几何预筛</small></div><span class="fb-arrow" aria-hidden="true">→</span><div class="fb-gate" data-gate><span>FRAME PROBE</span><b data-gate-title></b><small data-gate-copy></small></div><span class="fb-arrow" aria-hidden="true">→</span><div class="fb-route" data-route><span>PREVIEW</span><b data-route-title></b><small data-route-copy></small></div></div>',
+    '<div class="fb-switch" role="group" aria-label="选择要模拟的情况">',
+    '<button type="button" data-kind="ordinary" aria-pressed="true">普通视频</button><button type="button" data-kind="alpha" aria-pressed="false">确认透明拼接</button><button type="button" data-kind="unknown" aria-pressed="false">拿不准</button><button type="button" data-kind="empty" aria-pressed="false">合成几乎全透明</button>',
+    '</div><div class="fb-flow"><div class="fb-file"><span>选择文件</span><b>gift-effect.mp4</b><small>先看尺寸</small></div><span class="fb-arrow" aria-hidden="true">→</span><div class="fb-gate" data-gate><span>抽帧确认</span><b data-gate-title></b><small data-gate-copy></small></div><span class="fb-arrow" aria-hidden="true">→</span><div class="fb-route" data-route><span>显示结果</span><b data-route-title></b><small data-route-copy></small></div></div>',
     '<p class="fb-note" data-live aria-live="polite"></p></div>'
   ].join(''),
   inspect: [
     '<div class="xp-shell xp-inspect" data-run="paused" data-bg="checker">',
-    '<div class="inspect-view" data-inspect-view><canvas data-art="result" data-inspect-art aria-label="可平移缩放的透明合成样例"></canvas><aside class="inspect-info" data-info hidden><b>INFO &amp; PERF</b><span>1920 × 1080 · 30 FPS · VAPX</span><span>LAYOUT · SIDE BY SIDE</span><span>60 FPS · 4.2ms / 16.67ms</span><i class="inspect-wave" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b></i></aside></div>',
+    '<div class="inspect-view" data-inspect-view><canvas data-art="result" data-inspect-art aria-label="可平移缩放的透明合成样例"></canvas><aside class="inspect-info" data-info hidden><b>帧率与状态</b><span>1920 × 1080 · 30 FPS · VAPX</span><span>布局 · 左右拼接</span><span>60 FPS · 4.2ms / 16.67ms</span><i class="inspect-wave" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b></i></aside></div>',
     '<div class="inspect-toolbar"><div class="inspect-swatches" role="group" aria-label="预览背景">',
     '<button type="button" data-bg="checker" aria-pressed="true" aria-label="棋盘格背景" title="棋盘格"><i class="swatch-checker"></i></button><button type="button" data-bg="black" aria-pressed="false" aria-label="黑色背景" title="黑色"><i class="swatch-black"></i></button><button type="button" data-bg="white" aria-pressed="false" aria-label="白色背景" title="白色"><i class="swatch-white"></i></button><label class="inspect-color" title="自定义背景颜色"><input type="color" data-bg-color value="#6f6f6f" aria-label="自定义预览背景颜色"></label></div>',
-    '<label class="inspect-zoom"><span>ZOOM <output data-zoom-output>100%</output></span><input type="range" min="75" max="220" value="100" data-zoom aria-label="缩放预览画面"></label>',
-    '<button class="inspect-info-toggle" type="button" data-action="alpha-only" aria-pressed="false" title="仅 Alpha 遮罩视图">ALPHA</button><button class="inspect-info-toggle" type="button" data-action="info" aria-pressed="false">INFO</button><button class="inspect-reset" type="button" data-action="reset" title="复位缩放与平移" aria-label="复位缩放与平移">↺</button></div>',
-    '<p class="inspect-status" data-live aria-live="polite">拖动平移 · Ctrl + 滚轮缩放 · ALPHA 遮罩视图 · INFO 性能波形</p>',
+    '<label class="inspect-zoom"><span>缩放 <output data-zoom-output>100%</output></span><input type="range" min="75" max="220" value="100" data-zoom aria-label="缩放预览画面"></label>',
+    '<button class="inspect-info-toggle" type="button" data-action="alpha-only" aria-pressed="false" title="只看遮罩">遮罩</button><button class="inspect-info-toggle" type="button" data-action="info" aria-pressed="false">信息</button><button class="inspect-reset" type="button" data-action="reset" title="复位缩放与平移" aria-label="复位缩放与平移">↺</button></div>',
+    '<p class="inspect-status" data-live aria-live="polite">拖动平移 · Ctrl + 滚轮缩放 · 遮罩视图 · 信息面板</p>',
     '</div>'
   ].join('')
 };
 
 const routeStates = {
   ordinary: {
-    probe: ['tkhd 几何初筛', '尺寸命中候选比例'],
-    pixels: ['NotAlpha', '两半都呈彩色'],
-    route: ['交回 QuickLook', 'CanHandle = false'],
-    title: ['普通视频走原生路径', 'Ordinary video stays native'],
-    copy: ['解码像素明确不是拼接素材，QuickLook 内置 VideoViewer 接管播放。', 'Decoded pixels confirm this is not a split asset, so QuickLook’s built-in VideoViewer handles it.']
+    probe: ['先看尺寸', '尺寸符合常见拼接比例'],
+    pixels: ['不是透明拼接', '两半画面都是普通彩色内容'],
+    route: ['照常交给 QuickLook', '用普通视频预览打开'],
+    title: ['按普通视频打开', 'Opens as a normal video'],
+    copy: ['插件看出它不是透明拼接素材，于是照常交给 QuickLook 的内置视频预览。', 'The plugin sees this is not an alpha-packed video, so QuickLook’s built-in video preview opens it as usual.']
   },
   vapc: {
-    probe: ['vapc 坐标有效', '读取 rgbFrame / aFrame'],
-    pixels: ['跳过像素门', '元数据提供权威坐标'],
-    route: ['直接送合成器', '零猜测矩形对位'],
-    title: ['VAP v2 直读官方坐标', 'VAP v2 uses official coordinates'],
-    copy: ['有效 vapc 元数据会跳过几何猜测与像素门，将两个归一化矩形直接交给合成器。', 'Valid vapc metadata bypasses geometry guessing and the pixel gate; normalized source rectangles go straight to the compositor.']
+    probe: ['文件自带官方信息', '直接读到画面与遮罩的位置'],
+    pixels: ['不用猜位置', '按文件里的信息对齐'],
+    route: ['直接显示透明效果', '位置不会对错'],
+    title: ['直接把透明效果显示出来', 'Shows the transparent result directly'],
+    copy: ['文件里已经写好了 VAP（含 Vap Pro）或 YYEVA 的画面与遮罩位置，插件直接按官方信息对齐，不用再抽帧猜测；VAPX 会在信息面板中标记。', 'VAP (including Vap Pro) or YYEVA files already describe where the picture and mask sit. The plugin aligns them directly from that info without frame guessing; VAPX is noted in the info panel.']
   },
   split: {
-    probe: ['tkhd 几何初筛', '生成左右 / 上下候选'],
-    pixels: ['AlphaLike', 'MF 解码 RGB32 帧确认'],
-    route: ['插件接管预览', '前端逐帧选布局'],
-    title: ['确认拼接后进入前端', 'Confirmed split enters the player'],
-    copy: ['无 vapc 时先生成布局候选，再解码抽帧检查遮罩近灰度、内容有颜色与包围盒对齐。', 'Without vapc, candidate layouts are checked against decoded frames for a near-gray mask, colourful content, and aligned bounds.']
+    probe: ['先看尺寸', '找出可能的左右 / 上下拼接方式'],
+    pixels: ['确认是透明拼接', '默认抽 3 帧 / 宽松抽 2 帧确认'],
+    route: ['交给插件预览', '自动选出正确的画面和遮罩位置'],
+    title: ['确认是透明素材，进入播放器', 'Confirmed alpha asset — opens in the player'],
+    copy: ['文件没有自带位置说明时，插件会先看尺寸，再抽几帧确认画面和遮罩能否对上；确认后才由插件接管，并自动选出合适的拼接方式。', 'When a file has no layout info, the plugin checks its dimensions and samples a few frames to confirm the picture and mask line up. Once confirmed, the plugin opens it and picks the right layout automatically.']
   },
   unknown: {
-    probe: ['tkhd 几何初筛', '候选比例命中'],
-    pixels: ['Unknown', '解码失败或样本有歧义'],
-    route: ['保留几何接管', '前端再逐帧自检'],
-    title: ['不确定时进入降级路径', 'Ambiguity keeps the fallback path'],
-    copy: ['宿主不会把 Unknown 当成普通视频放行：保留几何初筛结果，再由前端逐帧自检或回退普通模式。', 'The host does not release Unknown as ordinary video: it keeps the geometry match for front-end frame checks or plain-video fallback.']
+    probe: ['先看尺寸', '尺寸符合常见拼接比例'],
+    pixels: ['拿不准是不是透明素材', '解码失败、画面纯色或帧数太少'],
+    route: ['照常交给 QuickLook', '用普通视频预览打开'],
+    title: ['判断不准，就不强行接管', 'When unsure, leave it to QuickLook'],
+    copy: ['只有确认是透明拼接素材时，插件才会接管。遇到解码失败、画面纯色、时长太短或信息不足的情况，会照常交回 QuickLook 的视频预览，不会硬凑一个透明效果。', 'The plugin only takes over when an alpha-packed video is confirmed. Failed decodes, flat frames, very short clips or too little evidence are handed back to QuickLook’s video preview instead of forcing a transparent result.']
   }
 };
 
 const fallbackStates = {
   ordinary: {
-    gate: ['NotAlpha', '两半都呈彩色'],
-    route: ['原生 VideoViewer', '插件不接管'],
-    note: ['已确认普通视频：CanHandle 返回 false，原始文件交给 QuickLook 内置播放器。', 'Confirmed ordinary video: CanHandle returns false and QuickLook’s built-in player receives the original file.']
+    gate: ['不是透明拼接', '两半都是普通彩色画面'],
+    route: ['照常普通播放', '插件不接管'],
+    note: ['已确认不是透明素材：原文件交给 QuickLook 内置的视频预览，照常播放。', 'Confirmed not an alpha asset: the original file goes to QuickLook’s built-in video preview and plays as usual.']
   },
   alpha: {
-    gate: ['AlphaLike', '找到近灰度遮罩与彩色内容'],
-    route: ['Alpha 合成预览', '进入候选布局检测'],
-    note: ['确认存在拼接特征：插件打开 WebView2 播放器并检查多个布局候选。', 'A split pattern is confirmed: the plugin opens its WebView2 player and checks layout candidates.']
+    gate: ['确认是透明拼接', '找到灰度遮罩和对应的彩色画面'],
+    route: ['插件预览透明效果', '自动选择拼接方式'],
+    note: ['确认素材由插件接管后打开播放器；带官方信息的直接使用文件里的位置，没有官方信息的会自动选出合适的拼接方式。', 'Once confirmed, the plugin opens the player. Files with official info use the layout stored in the file; files without it have the right layout picked automatically.']
   },
   unknown: {
-    gate: ['Unknown', '解码失败 / 采样不充分'],
-    route: ['保留宿主命中', '前端继续自检'],
-    note: ['宿主保留几何初筛接管；前端逐帧自检，不能将这条路径描述为必然交回原生播放器。', 'The host keeps its geometry match for front-end frame checks; this path does not guarantee a return to the native player.']
+    gate: ['拿不准', '解码失败 / 画面纯色 / 帧数太少'],
+    route: ['照常普通播放', '插件不接管'],
+    note: ['只有确认是透明素材时插件才会接管；拿不准的文件会和普通视频一样交回 QuickLook，不会硬猜。', 'The plugin only takes over confirmed alpha assets. Uncertain files go back to QuickLook like any ordinary video — no guessing.']
   },
   empty: {
-    gate: ['近乎全透明', '候选布局未得到可见结果'],
-    route: ['插件内普通视频', '原始帧继续播放'],
-    note: ['这是前端播放期间的显示回退：切换到未合成的原始视频画面，不是宿主的 CanHandle 回退。', 'This playback-time fallback shows the untouched video inside the plugin; it is not a host CanHandle fallback.']
+    gate: ['合成几乎全透明', '当前拼接方式下看不到内容'],
+    route: ['插件内看普通视频', '继续播放原始画面'],
+    note: ['这是播放过程中的显示回退：自动切回未合成的原始画面，文件本身仍由插件打开。', 'This is a display fallback during playback: it switches to the untouched source frame while the file stays open in the plugin.']
   }
 };
 
@@ -196,38 +196,6 @@ function paintArt(canvas, pixels, mode, strength = 1) {
   context.putImageData(frame, 0, 0);
 }
 
-function setBilingual(element, zh, en) {
-  if (!element) return;
-  element.innerHTML = zh;
-  element.dataset.en = en;
-}
-
-function correctProductCopy() {
-  const pain = document.querySelector('#compare .pain-row:last-child .pain-left span');
-  setBilingual(pain,
-    'Media Foundation 确认两半都呈彩色时，插件会放弃接管；解码失败或结果不明时，宿主仍保留几何初筛结果，再交给前端逐帧自检。',
-    'If Media Foundation decodes both halves as colourful, the plugin releases the file. If decoding fails or the result is ambiguous, the host keeps its geometry pre-filter result for front-end frame checks.');
-  setBilingual(document.querySelector('#why .pain-so'),
-    'AlphaVideoViewer 先检查 VAP 元数据；没有元数据时，由宿主按几何初筛并尝试 Media Foundation 像素检查。明确的普通视频交回 QuickLook；解码失败或样本歧义时保留几何命中，再由前端逐帧自检。',
-    'AlphaVideoViewer checks VAP metadata first. Without it, the host geometry-filters the file and attempts a Media Foundation pixel check. Confirmed ordinary video returns to QuickLook; decode failures and ambiguous samples keep the geometry match for a front-end frame check.');
-  setBilingual(document.querySelector('#demo .demo-copy > p:nth-of-type(2)'),
-    '有效 VAP v2 vapc 元数据提供 rgbFrame 与 aFrame 坐标，直接进入合成器。没有元数据时，几何初筛和像素自检逐步确认布局；明确为普通视频才交回 QuickLook，未知结果继续由前端自检。',
-    'Valid VAP v2 vapc metadata supplies rgbFrame and aFrame directly to the compositor. Without metadata, geometry and pixel checks evaluate candidate layouts. Confirmed ordinary video returns to QuickLook; unknown results continue to front-end checks.');
-  const featureFour = [...document.querySelectorAll('#features .chapter')][3];
-  setBilingual(featureFour?.querySelector('h2'),
-    '明确为普通视频，就交回 QuickLook',
-    'Confirmed ordinary video goes back to QuickLook');
-  setBilingual(featureFour?.querySelector('.text'),
-    'Media Foundation 确认两半都呈彩色时，插件会放弃接管，交回 QuickLook 内置 VideoViewer。若解码失败或采样帧有歧义，宿主保留几何初筛结果，再由前端逐帧自检；若合成结果几乎全透明，则切回插件内的普通视频模式。',
-    'When Media Foundation confirms both halves are colourful, the plugin releases the file to QuickLook’s built-in VideoViewer. If decoding fails or sampled frames are ambiguous, the host keeps its geometry pre-filter result for a front-end frame check. If compositing is nearly empty, the plugin switches to its own plain-video mode.');
-  setBilingual(document.querySelector('#help-panel details:nth-of-type(2) p'),
-    '宿主像素检查确认两半都呈彩色时，插件会把文件交回 QuickLook 内置 VideoViewer。解码失败或判断不明时，宿主可能保留几何命中，再交给前端自检。',
-    'If the host pixel check confirms both halves are colourful, the plugin returns the file to QuickLook’s built-in VideoViewer. An ambiguous or failed decode can keep the host geometry match for front-end self-checking.');
-  setBilingual(document.querySelector('#help-panel details:nth-of-type(3) p'),
-    '支持 MP4、MOV 与 M4V。宿主先按几何初筛，再由解码帧或 VAP 元数据决定预览路径。',
-    'MP4, MOV and M4V are supported. The host geometry-filters candidates, then decoded frames or VAP metadata determine the preview path.');
-}
-
 function createLab() {
   const old = document.querySelector('#demo .demo-media');
   if (!old) return null;
@@ -235,15 +203,15 @@ function createLab() {
   lab.className = 'compositing-lab';
   lab.dataset.lab = '';
   lab.innerHTML = [
-    '<div class="lab-topline"><span data-en="LIVE PIXEL MODEL">实时像素模型</span><span class="lab-pixel-state" data-lab-state aria-live="polite">正在读取灰度遮罩与 RGB 样例</span></div>',
+    '<div class="lab-topline"><span data-en="LIVE COMPOSITE PREVIEW">实时合成预览</span><span class="lab-pixel-state" data-lab-state aria-live="polite">正在加载画面和遮罩样例</span></div>',
     '<div class="lab-stage">',
-    '<div class="lab-layer"><span class="lab-label" data-en="A · ALPHA">A · 透明度</span><div class="lab-image lab-checker"><canvas data-art="mask" aria-label="灰度 Alpha 遮罩像素"></canvas></div><span class="lab-meta" data-en="grayscale → opacity">灰度 → 不透明度</span></div>',
+    '<div class="lab-layer"><span class="lab-label" data-en="MASK · OPACITY">遮罩 · 哪里透明</span><div class="lab-image lab-checker"><canvas data-art="mask" aria-label="黑白遮罩示意"></canvas></div><span class="lab-meta" data-en="brighter = more opaque">越亮越不透明</span></div>',
     '<span class="lab-operator" aria-hidden="true">×</span>',
-    '<div class="lab-layer"><span class="lab-label" data-en="C · RGB">C · 颜色</span><div class="lab-image"><canvas data-art="rgb" aria-label="RGB 颜色像素"></canvas></div><span class="lab-meta" data-en="colour source">颜色来源</span></div>',
+    '<div class="lab-layer"><span class="lab-label" data-en="COLOUR · PICTURE">画面 · 显示什么</span><div class="lab-image"><canvas data-art="rgb" aria-label="彩色画面示意"></canvas></div><span class="lab-meta" data-en="what it looks like">画面颜色</span></div>',
     '<span class="lab-operator lab-equals" aria-hidden="true">=</span>',
-    '<div class="lab-layer lab-output-layer"><span class="lab-label" data-en="RGBA · OUTPUT">RGBA · 输出</span><div class="lab-image lab-checker"><canvas data-art="result" aria-label="将 RGB 与 Alpha 逐像素相乘后的透明结果"></canvas></div><span class="lab-meta" data-lab-result>RGB × Alpha</span></div>',
+    '<div class="lab-layer lab-output-layer"><span class="lab-label" data-en="RESULT · TRANSPARENT">成品 · 透明效果</span><div class="lab-image lab-checker"><canvas data-art="result" aria-label="合成后的透明效果"></canvas></div><span class="lab-meta" data-lab-result>颜色 × 遮罩</span></div>',
     '</div><div class="lab-controls"><label for="lab-opacity"><span data-en="Mask strength">遮罩强度</span><output id="lab-opacity-value" for="lab-opacity">100%</output></label>',
-    '<input id="lab-opacity" data-lab-opacity type="range" min="0" max="100" value="100" aria-label="Alpha 遮罩强度">',
+    '<input id="lab-opacity" data-lab-opacity type="range" min="0" max="100" value="100" aria-label="遮罩强度">',
     '<button type="button" data-lab-toggle data-action="lab-toggle" aria-pressed="false"><span data-en="Separate layers">拆开展示</span></button></div>'
   ].join('');
   old.replaceWith(lab);
@@ -257,7 +225,6 @@ function updatePixels(root, pixels, opacity) {
 }
 
 export function initExperiences({ reducedMotion = false } = {}) {
-  correctProductCopy();
   const kinds = ['space','detection','compositor','fallback','inspect'];
   document.querySelectorAll('#features .scene object').forEach((object,index)=>{
     const panel=document.createElement('div');
@@ -351,8 +318,8 @@ export function initExperiences({ reducedMotion = false } = {}) {
     button.setAttribute('aria-pressed', String(separated));
     button.querySelector('span').textContent = separated ? (english ? 'Join layers' : '合并图层') : (english ? 'Separate layers' : '拆开展示');
     lab.querySelector('[data-lab-state]').textContent = assetsReady
-      ? (english ? 'RGB pixels × grayscale opacity' : 'RGB 像素 × 灰度不透明度')
-      : (english ? 'Loading local source pixels' : '正在读取本地源像素');
+      ? (english ? 'Colour pixels × mask opacity' : '画面颜色 × 遮罩透明度')
+      : (english ? 'Loading sample frames' : '正在加载样例画面');
   }
 
   function resetInspect(root) {
@@ -448,7 +415,7 @@ export function initExperiences({ reducedMotion = false } = {}) {
           root.dataset.composed = String(!separated);
           action.setAttribute('aria-pressed', String(!separated));
           action.textContent = separated ? (english ? 'Join layers' : '合并图层') : (english ? 'Separate layers' : '拆开展示');
-          root.querySelector('[data-comp-result]').textContent = separated ? 'SOURCE RECTANGLES' : 'PREMULTIPLIED';
+          root.querySelector('[data-comp-result]').textContent = separated ? (english ? 'Picture and mask apart' : '画面与遮罩分开看') : (english ? 'Composited result' : '合成后的透明画面');
         }
         if (action.dataset.action === 'alpha-only') {
           const canvas = root.querySelector('[data-inspect-art]');
@@ -456,7 +423,7 @@ export function initExperiences({ reducedMotion = false } = {}) {
           action.setAttribute('aria-pressed', String(alphaOnly));
           canvas.dataset.art = alphaOnly ? 'mask' : 'result';
           if (assetsReady && pixels) paintArt(canvas, pixels, canvas.dataset.art, 1);
-          setMessage(root, alphaOnly ? '已切换至仅 Alpha 遮罩视图' : '已切回 RGB × Alpha 透明合成视图', alphaOnly ? 'Switched to Alpha-only mask view.' : 'Switched back to RGB × Alpha composite view.');
+          setMessage(root, alphaOnly ? '已切换到只看遮罩' : '已切回透明画面', alphaOnly ? 'Switched to mask-only view.' : 'Switched back to the transparent view.');
         }
         if (action.dataset.action === 'info') {
           const info = root.querySelector('[data-info]');
@@ -564,11 +531,11 @@ export function initExperiences({ reducedMotion = false } = {}) {
           if (phase === 1) {
             shell.dataset.composed = 'false'; btn.setAttribute('aria-pressed', 'false');
             btn.textContent = english ? 'Join layers' : '合并图层';
-            root.querySelector('[data-comp-result]').textContent = 'SOURCE RECTANGLES';
+            root.querySelector('[data-comp-result]').textContent = english ? 'Picture and mask apart' : '画面与遮罩分开看';
           } else if (phase === 2) {
             shell.dataset.composed = 'true'; btn.setAttribute('aria-pressed', 'true');
             btn.textContent = english ? 'Separate layers' : '拆开展示';
-            root.querySelector('[data-comp-result]').textContent = 'PREMULTIPLIED';
+            root.querySelector('[data-comp-result]').textContent = english ? 'Composited result' : '合成后的透明画面';
             slider.value = '45'; slider.dispatchEvent(new Event('input', { bubbles: true }));
           } else {
             slider.value = '100'; slider.dispatchEvent(new Event('input', { bubbles: true }));

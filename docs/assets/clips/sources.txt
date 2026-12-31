@@ -1,0 +1,15 @@
+AlphaVideoViewer — video credits / 样片来源
+
+ByteDance AlphaPlayer (Apache-2.0)
+alphaplayer_heartbeats.mp4 — original heartbeats.mp4
+https://github.com/bytedance/AlphaPlayer/blob/master/iOS/Example/BDAlphaPlayerDemo/BDAlphaPlayerDemo/TestResource/heartbeats/heartbeats.mp4
+hourglass.mp4 — cropped and resized from demo_video.mp4, audio removed
+https://github.com/bytedance/AlphaPlayer/blob/master/android/gift/demoRes/demo_video.mp4
+
+Tencent VAP (MIT)
+vap_demo.mp4 — original demo.mp4
+https://github.com/Tencent/vap/blob/master/Android/VapProDemo/app/src/main/assets/demo.mp4
+
+YYEVA-Web
+fh-264.mp4 — original video, no dynamic replacements
+https://github.com/yylive/YYEVA-Web/blob/main/projects/es5-demo/public/fh-264.mp4

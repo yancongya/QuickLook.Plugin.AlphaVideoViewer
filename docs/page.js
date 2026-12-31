@@ -1,34 +1,3 @@
-import { initExperiences } from './experience.js';
-
-const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-const motionButton = document.getElementById('motion');
-const scenes = [...document.querySelectorAll('.scene')];
-const hero = document.querySelector('.original-hero');
-let motionPaused = reduced.matches;
-const experiences = initExperiences({ reducedMotion: reduced.matches });
-function syncScene(scene) {
-  const playing = scene.dataset.visible === 'true' && !motionPaused && !document.hidden;
-  experiences.setScenePlaying(scene, playing);
-}
-const observer = new IntersectionObserver(entries => { for (const entry of entries) { entry.target.dataset.visible=String(entry.isIntersecting); syncScene(entry.target); } }, {threshold:.12});
-for (const scene of scenes) observer.observe(scene);
-function syncMotion(){
-  document.body.dataset.motion=motionPaused?'paused':'playing';
-  motionButton.setAttribute('aria-pressed',String(motionPaused));
-  motionButton.setAttribute('aria-label',document.documentElement.lang==='en'?(motionPaused?'Play page motion':'Pause page motion'):(motionPaused?'播放页面动效':'暂停页面动效'));
-  motionButton.textContent=motionPaused?'▷':'Ⅱ';
-  scenes.forEach(syncScene);
-  experiences.setMotionPaused(motionPaused||document.hidden);
-  syncFlow();
-  if(motionPaused||document.hidden) document.querySelectorAll('video').forEach(video=>video.pause());
-  hero.contentWindow?.postMessage({type:'motion',paused:motionPaused||document.hidden},location.origin);
-}
-hero.addEventListener('load',syncMotion);
-motionButton.addEventListener('click',()=>{motionPaused=!motionPaused;syncMotion()});
-reduced.addEventListener('change',()=>{motionPaused=reduced.matches;syncMotion()});
-document.addEventListener('visibilitychange',syncMotion);
-syncMotion();
-
 // Section entrances and exits share the existing motion preference and pause control.
 const revealGroups = [
   ['#top .main-content', '#top .original-hero'],
@@ -38,8 +7,8 @@ const revealGroups = [
     `#features .chapter:nth-child(${index + 1}) .scene`
   ]),
   ['#demo .demo-copy', '#demo .compositing-lab'],
+  ['#modes .mode-head', '#modes .mode-grid'],
   ['#docs .docs-copy', '#docs .docs-panel'],
-  ['#install .install-steps', '#install .install-copy'],
   ['#dev .story-heading', '#dev .developer-workspace'],
   ['#download h2', '#download p', '#download .download-buttons', '#download .download-note'],
   ['.page-footer .wrap:first-child', '.page-footer .footer-fine']
@@ -98,47 +67,20 @@ language.addEventListener('click', () => {
   english = !english;
   document.documentElement.lang = english ? 'en' : 'zh-CN';
   document.querySelectorAll('[data-en]').forEach(element => { element.innerHTML = english ? element.dataset.en : element.dataset.zh; });
-  experiences.setLanguage(english);
   language.textContent = english ? 'EN' : 'CN';
   language.setAttribute('aria-label', english ? '切换到中文' : 'Switch to English');
-  sendHeroLanguage();
-  syncMotion();
+
   menu.setAttribute('aria-label',english?'Toggle navigation':'展开导航');
   helpToggle.setAttribute('aria-label',english?'Frequently asked questions':'常见问题');
-  scenes.forEach(scene=>{const replay=scene.querySelector('[data-action="replay"]');if(replay)replay.setAttribute('aria-label',english?'Replay demonstration':'重播演示');});
   updateNavigation();
 });
 
-// Preserve the live component's page-level Space gesture across its CSS isolation frame.
-let heroInView=false, heroKeyHeld=false;
-new IntersectionObserver(entries=>{heroInView=entries[0].isIntersecting},{threshold:.2}).observe(hero);
-window.addEventListener('keydown',event=>{
- if(event.code!=='Space'||event.altKey||event.ctrlKey||event.metaKey||(!heroInView&&!heroKeyHeld))return;
- const active=document.activeElement;
- if(active?.matches('input,textarea,select,button,a,[contenteditable="true"]'))return;
- event.preventDefault();
- if(event.repeat||heroKeyHeld)return;
- heroKeyHeld=true;
- hero.contentWindow?.postMessage({type:'hero-key',phase:'down'},location.origin);
-});
-window.addEventListener('keyup',event=>{
- if(event.code!=='Space'||!heroKeyHeld)return;
- event.preventDefault();heroKeyHeld=false;
- hero.contentWindow?.postMessage({type:'hero-key',phase:'up'},location.origin);
-});
-window.addEventListener('blur',()=>{
- if(!heroKeyHeld)return;heroKeyHeld=false;
- hero.contentWindow?.postMessage({type:'hero-key',phase:'cancel'},location.origin);
-});
-
-function sendHeroLanguage(){hero.contentWindow?.postMessage({type:'language',english:document.documentElement.lang==='en'},location.origin);}
-hero.addEventListener('load',sendHeroLanguage);
-sendHeroLanguage();
 function syncFlow(){
  document.querySelectorAll('.workflow-graphic,.story-motion').forEach(graphic=>{
-  graphic.setAttribute('data-paused',String(motionPaused||document.hidden||graphic.dataset.visible!=='true'));
+  graphic.setAttribute('data-paused',String(document.hidden||graphic.dataset.visible!=='true'));
  });
 }
+document.addEventListener('visibilitychange',syncFlow);
 const storyObserver=new IntersectionObserver(entries=>{
  entries.forEach(entry=>{entry.target.dataset.visible=String(entry.isIntersecting)});
  syncFlow();
@@ -146,7 +88,7 @@ const storyObserver=new IntersectionObserver(entries=>{
 document.querySelectorAll('.workflow-graphic,.story-motion').forEach(graphic=>storyObserver.observe(graphic));
 
 const sectionLinks=[...document.querySelectorAll('.desktop-nav a[href^="#"]')];
-const sectionGroups=[['top','top'],['why','why'],['features','features'],['demo','features'],['docs','docs'],['install','install'],['dev','dev'],['download','install']];
+const sectionGroups=[['top','top'],['features','features'],['why','why'],['demo','demo'],['modes','demo'],['docs','docs'],['about','about'],['faq','about'],['download','download'],['dev','dev']];
 function activateNavigation(id){
  sectionLinks.forEach(link=>{
   const active=link.hash==='#'+id;link.classList.toggle('active',active);
