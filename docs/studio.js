@@ -1,5 +1,15 @@
 import {illuminate} from './reveal.js?v=edges1'
 import {clips,draw} from './compositor.js?v=edges1'
+import {clipBlobUrl,readyClipUrl,directClipUrl,paintPoster} from './video-preload.js?v=preload1'
+// After initial load, download sample MP4s one by one in priority order so
+// preloading never competes with first paint or interactive assets.
+function warmClipsIdle(){
+  const order=[3,0,1,2]
+  let chain=Promise.resolve()
+  for(const i of order)chain=chain.then(()=>clipBlobUrl(clips[i].file))
+}
+if(document.readyState==='complete')setTimeout(warmClipsIdle,300)
+else addEventListener('load',()=>setTimeout(warmClipsIdle,300),{once:true})
 const $ = s => document.querySelector(s)
 const en = () => document.documentElement.lang === 'en'
 const tr = (zh, english) => en() ? english : zh
@@ -10,6 +20,12 @@ function player(selector,index,render){
   const root=$(selector), video=document.createElement('video'), play=root.querySelector('.play')
   const palette=root.querySelector('.palette'), board=root.querySelector('.board')
   video.loop=video.muted=video.playsInline=true
+  video.preload='auto'
+  // Keep the media element in the rendered document: iOS/Android WebViews often
+  // refuse to decode frames from a detached <video> drawn onto a canvas.
+  video.style.cssText='position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:0;pointer-events:none'
+  video.setAttribute('aria-hidden','true')
+  document.body.appendChild(video)
   let visible=false,paused=reduce.matches,clip=clips[index],last=-1,raf,previousTime=-100
   for(const color of ['', '#fff','#08080a']){
     const b=document.createElement('button')
@@ -27,8 +43,10 @@ function player(selector,index,render){
     board.style.background=color
     palette.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===active))
   }
+  function showPoster(){for(const c of root.querySelectorAll('canvas')){c.dataset.videoReady='';paintPoster(c,clip.file)}}
+  showPoster()
   function redraw(){
-    if(video.readyState>=2 && !video.seeking)render(root,video,clip)
+    if(video.readyState>=2 && !video.seeking){try{render(root,video,clip);for(const c of root.querySelectorAll('canvas'))c.dataset.videoReady='1'}catch{}}
   }
   function stopTick(){
     if(video.cancelVideoFrameCallback)video.cancelVideoFrameCallback(raf)
@@ -55,18 +73,23 @@ function player(selector,index,render){
     redraw()
   }
   function load(){
-    video.src='./assets/clips/'+clip.file+'.mp4'
+    const file=clip.file
+    const ready=readyClipUrl(file)
+    video.src=ready||directClipUrl(file)
+    video.load()
     last=-1
+    if(visible && !paused && !document.hidden)video.play().catch(err=>{if(err.name==='NotAllowedError'){paused=true;sync()}})
+    else redraw()
   }
   video.onloadedmetadata=()=>{if(paused)video.currentTime=clip===clips[2]?3:Math.min(1,video.duration*.4)}
-  video.onloadeddata=video.onseeked=redraw
+  video.onloadeddata=video.oncanplay=video.onseeked=redraw
   video.onplaying=()=>{stopTick();tick()}
   video.onerror=()=>{play.textContent=tr('重试','Retry')}
   play.onclick=()=>{if(video.error){load();paused=false}else paused=!paused;sync()}
   new IntersectionObserver(([entry])=>{const active=entry.intersectionRatio>=.24;if(visible!==active){visible=active;sync()}},{threshold:.24}).observe(root.querySelector('canvas'))
   document.addEventListener('visibilitychange',sync)
   reduce.addEventListener('change',()=>{paused=reduce.matches;sync()})
-  return {video,redraw,play,pause(){paused=true;sync()},change(i){clip=clips[i];load();sync()}}
+  return {video,redraw,play,pause(){paused=true;sync()},change(i){clip=clips[i];showPoster();load();sync()}}
 }
 const hero=$('.original-hero')
 let heroVisible=false,keyHeld=false

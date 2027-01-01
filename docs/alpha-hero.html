@@ -200,6 +200,7 @@ html,body{width:100%;height:100%;margin:0!important;background:transparent!impor
 @media(prefers-reduced-motion:reduce){#pm-stage.bright .scene::before{animation:none;opacity:0}}
 </style></head><body><div class="pm-demo" id="pm-stage" data-mode="alpha"><div class="aura"></div><div class="artifact" id="pm-artifact" role="group" tabindex="0" aria-label="Alpha 视频文件和透明预览播放器"><div class="page-content" id="pm-page"><div class="page-fold"></div><div class="file-mark"><img src="./assets/alpha-logo-mono.png" alt=""></div><div class="lines"><i></i><i></i><i></i></div><div class="type" id="pm-type">MP4</div></div><div class="viewer-content" id="pm-viewer"><div class="viewer-head"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span class="filename" id="pm-filename">hourglass.mp4</span></div><div class="scene alpha-scene"><div id="gift-layers"><canvas id="gift-mask"></canvas><canvas id="live-gift"></canvas></div><div class="controls" id="pm-controls"><button class="play-control" id="pm-play" type="button" aria-label="暂停动画" title="播放/暂停"><svg viewBox="0 0 20 20"><path d="M5 4h3v12H5zm7 0h3v12h-3z"/></svg></button><input id="pm-timeline" class="timeline" type="range" min="0" max="4000" step="10" value="0" aria-label="动画时间轴"><span class="clock" id="pm-clock">00:00 / 00:04</span></div></div></div></div><span class="file-caption" id="pm-caption">hourglass.mp4</span><div class="marquee" id="pm-marquee" aria-hidden="true"></div><div class="key-row"><button id="pm-key" class="key" type="button" aria-label="按住并松开 Space"><span>SPACE</span></button><span class="key-hint" id="pm-hint">选择文件后点击空格键即可预览</span></div><div class="status" id="pm-status" aria-live="polite">把鼠标移到文件上试试</div></div><script type="module">
 import {clips,draw} from './compositor.js?v=edges1';
+import {clipBlobUrl,readyClipUrl,directClipUrl,paintPoster} from './video-preload.js?v=preload1';
 (()=>{
 const $=id=>document.getElementById(id);
 const stage=$('pm-stage'),art=$('pm-artifact'),key=$('pm-key'),status=$('pm-status');
@@ -225,10 +226,17 @@ const phrases={
 '快速拉伸，播放器持续播放中…':'Opening the preview…',
 '快速挤压，正在收回文件…':'Closing the preview…'
 };
-function say(s){lastStatus=s;status.textContent=english?(phrases[s]||s):s}
+const coarse=matchMedia('(pointer: coarse)').matches
+function say(s){
+ const translated=english?(phrases[s]||s):s
+ const touchZh=s.replace('鼠标悬停文件，或按住 Space 后松开','点一下文件选中，再点 SPACE 或直接再点文件展开')
+   .replace('文件已选中，按住 Space 后松开展开','文件已选中：再点文件或点下方 SPACE 展开预览')
+   .replace('可播放、暂停与拖动时间轴 · Space 键收回','可播放、暂停或拖动进度 · 点下方 SPACE 收起')
+ lastStatus=s;status.textContent=english?translated:touchZh
+}
 function updateLanguage(){
  document.documentElement.lang=english?'en':'zh-CN';
- $('pm-hint').textContent=english?(phase==='open'?'Space to close':'Select the file, then press Space'):(phase==='open'?'再按空格收起':'选中文件，按空格预览');
+ $('pm-hint').textContent=english?(phase==='open'?'Tap SPACE to close':'Tap the file, then tap SPACE'):(phase==='open'?(coarse?'再点 SPACE 收起':'再按空格收起'):(coarse?'点一下文件，再点下方 SPACE':'选中文件，按空格预览'));
  key.setAttribute('aria-label',english?'Press and release Space':'按住并松开 Space');
  art.setAttribute('aria-label',english?'Video file and QuickLook preview':'视频文件与 QuickLook 预览');
  timeline.setAttribute('aria-label',english?'Animation timeline':'动画时间轴');
@@ -261,7 +269,7 @@ function apply(isOpen){
  page.style.opacity=isOpen?'0':'1';
  viewer.style.opacity=isOpen?'1':'0';
  art.classList.toggle('opened',isOpen);
- $('pm-hint').textContent=english?(isOpen?'Space to close':'Select the file, then press Space'):(isOpen?'再按空格收起':'选中文件，按空格预览')
+ $('pm-hint').textContent=english?(isOpen?'Tap SPACE to close':'Tap the file, then tap SPACE'):(isOpen?(coarse?'再点 SPACE 收起':'再按空格收起'):(coarse?'点一下文件，再点下方 SPACE':'选中文件，按空格预览'))
  syncVideo()
  art.classList.remove('morphing','closing');
  art.setAttribute('aria-label',isOpen?'播放器，使用播放按钮和时间轴控制':'文件，仅通过 Space 键展开');
@@ -299,9 +307,12 @@ function toggle(){
    playing=true
    introducing=!reduced()
    video.defaultPlaybackRate=video.playbackRate=introducing ? .55 : 1
-   mask.width=canvas.width=1
-   if(!video.src)video.src='./assets/clips/'+gift.file+'.mp4'
-   video.currentTime=0
+   mask.width=150;canvas.width=150;canvas.height=267
+   canvas.dataset.videoReady=''
+   paintPoster(canvas,gift.file)
+   if(!video.src){
+    video.src=readyClipUrl(gift.file)||directClipUrl(gift.file);video.load();
+   }else if(video.readyState>=1)video.currentTime=0
  }else {video.pause();light(false)}
  const from=geometry(!opening),to=geometry(opening);
  phase='transition';
@@ -347,7 +358,7 @@ function toggle(){
 }
 stage.addEventListener('pointerdown',e=>{
  if(phase!=='file'||e.target.closest('.key-row'))return;
- if(e.target.closest('#pm-artifact')){e.preventDefault();select(true);return;}
+ if(e.target.closest('#pm-artifact')){e.preventDefault();if(phase==='file'&&selected&&e.pointerType!=='mouse'){toggle();return}select(true);return;}
  if(e.pointerType!=='mouse'||e.button!==0)return;
  const r=stage.getBoundingClientRect();
  drag={x0:e.clientX-r.left,y0:e.clientY-r.top,moved:false};
@@ -376,6 +387,7 @@ art.addEventListener('animationend',()=>art.classList.remove('nudge'));
 key.addEventListener('pointerdown',e=>{
  if(e.pointerType==='mouse'&&e.button!==0)return;
  if(phase==='transition'||held)return;
+ if(e.pointerType!=='mouse'&&phase==='file'&&!selected)select(true);
  e.preventDefault();press('pointer',e.pointerId);
  try{key.setPointerCapture(e.pointerId)}catch(_){}
 });
@@ -402,8 +414,16 @@ window.addEventListener('blur',cancelHold);
 const playPause=$('pm-play'),timeline=$('pm-timeline'),clock=$('pm-clock');
 const video=document.createElement('video')
 video.loop=video.muted=video.playsInline=true
+video.preload='auto'
+video.style.cssText='position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:0;pointer-events:none'
+video.setAttribute('aria-hidden','true')
+document.body.appendChild(video)
 let durationMs=4040,currentMs=0,playing=false,hostPaused=false,callback
 const canvas=$('live-gift'),mask=$('gift-mask'),gift=clips[3]
+const startHeroWarm=()=>clipBlobUrl(gift.file)
+if(document.readyState==='complete')setTimeout(startHeroWarm,200)
+else addEventListener('load',()=>setTimeout(startHeroWarm,200),{once:true})
+paintPoster(canvas,gift.file)
 let introducing=false
 function smooth(t){
  const x=Math.min(1,Math.max(0,t))
@@ -434,6 +454,7 @@ function drawGift(){
  }
  canvas.style.transform='translateX('+distance+'%) rotateY('+(-tilt)+'deg) scale('+scale+')'
  draw(canvas,video,gift,'mix',alpha)
+ canvas.dataset.videoReady='1'
 }
 function render(){
  if(video.readyState<2||video.seeking||phase!=='open')return
@@ -446,9 +467,14 @@ function next(){
  render()
  callback=video.requestVideoFrameCallback?.(next)??requestAnimationFrame(next)
 }
+function drawStaticFrame(){
+ introducing=false;mask.hidden=true;light(true)
+ if(video.readyState>=2)video.currentTime=Math.min(2,video.duration*.35)
+ drawGift()
+}
 function syncVideo(){
  if(phase!=='open'||hostPaused||document.hidden||!inView||!playing)video.pause()
- else video.play().catch(e=>{if(e.name==='NotAllowedError'){playing=false;drawControls()}})
+ else video.play().catch(e=>{if(e.name==='NotAllowedError'){playing=false;drawStaticFrame();drawControls()}})
  drawControls()
 }
 video.onplaying=()=>{
@@ -458,6 +484,8 @@ video.onplaying=()=>{
 }
 video.onloadedmetadata=()=>{video.playbackRate=introducing ? .55 : 1;durationMs=video.duration*1000;timeline.max=durationMs}
 video.onseeked=render
+video.onloadeddata=()=>{if(phase==='open'&&video.paused)drawStaticFrame();else render()}
+video.oncanplay=()=>{if(phase==='open')render()}
 document.addEventListener('visibilitychange',syncVideo)
 function clockText(ms){const seconds=Math.floor(ms/1000);return '00:'+String(seconds).padStart(2,'0')}
 function drawControls(){
