@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.2.0] - 2026-12-31
+
+### Added
+- Added the F-key Channels & Assets inspector for filtering and viewing the current frame's color and alpha channels
+- Added YYEVA embedded layout reading and the next-preview detection policy controls (Smart / Metadata only / Relaxed, plus filename override toggle) in the preview mode menu
+
+### Changed
+- Refactored onto the shared MotionCore WPF shell and web controls (`MotionCore/MotionShell`, `motion-layout.js`, `motion-ui.js`, `motion-interactions.js`): toolbar panels, mutual-exclusion rules, background cycle/long-press palette, and `perf-profiler.js` metrics now share one implementation source (`AlphaVideoViewerPanel.xaml.cs` reduced by ~330 lines)
+- Replaced Windows icon font glyphs with inline SVG icons so controls stay visible on systems missing icon fonts
+
+### Documentation & CI
+- Updated bilingual READMEs with recognition policy and packing documentation, landing page live MP4 compositing samples, mobile tab scrolling, and global quicklook-plugin-ship workflow
+
+# Changelog
+
 ## [1.1.2] - 2026-12-29
 
 ### Changed
