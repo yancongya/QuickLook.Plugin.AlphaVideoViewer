@@ -11,7 +11,7 @@ export const clips = [
 // One shared drawing surface. All regions for a scene are sampled from the same decoded frame.
 const surface = document.createElement('canvas')
 const uniforms = {}
-const gl = surface.getContext('webgl',{premultipliedAlpha:true,antialias:false})
+const gl = surface.getContext('webgl',{premultipliedAlpha:true,antialias:false,preserveDrawingBuffer:true})
 if(gl){
   const program = gl.createProgram()
   function compile(type,code){
@@ -46,37 +46,113 @@ if(gl){
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR)
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR)
 }
+// Pure 2D canvas pixel compositor: avoids mobile WebGL video-texture / readback quirks.
+const force2D = (() => {
+  try {
+    const q = new URLSearchParams(location.search)
+    if (q.get('force2d') === '1') return true
+    if (q.get('force2d') === '0') return false
+  } catch {}
+  return matchMedia('(pointer: coarse)').matches || /iPhone|iPad|iPod|Android/i.test(navigator.userAgent)
+})();
+let webglUsable = !!gl
+if (gl) {
+  try {
+    // Verify that WebGL output can actually be read back via drawImage onto a 2D canvas
+    // (some mobile GPUs return cleared buffers without preserveDrawingBuffer / sync).
+    const probe = document.createElement('canvas')
+    probe.width = 4; probe.height = 4
+    const sw = surface.width, sh = surface.height
+    surface.width = 4; surface.height = 4
+    const tc = document.createElement('canvas'); tc.width = 4; tc.height = 4
+    const tctx = tc.getContext('2d')
+    tctx.fillStyle = '#ff8080'; tctx.fillRect(0, 0, 4, 4)
+    tctx.fillStyle = '#80ff80'; tctx.fillRect(0, 0, 4, 4)
+    gl.viewport(0, 0, 4, 4)
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, tc)
+    for (const key of ['colorRect', 'maskRect']) gl.uniform4f(uniforms[key], 0, 0, 1, 1)
+    gl.uniform1f(uniforms.amount, 1)
+    gl.drawArrays(gl.TRIANGLES, 0, 3)
+    const pctx = probe.getContext('2d')
+    pctx.drawImage(surface, 0, 0)
+    const px = pctx.getImageData(1, 1, 1, 1).data
+    if (px[3] === 0 || px[1] === 0) webglUsable = false
+    surface.width = sw || 300; surface.height = sh || 150
+  } catch { webglUsable = false }
+}
+const use2D = force2D || !webglUsable
+const cap = Math.min(2.5, Math.max(1.35, window.devicePixelRatio || 1));
+
+let offRgb, offMask, offRgbCtx, offMaskCtx, imgRgb, imgMask, imgOut
+function draw2D(canvas, video, clip, mode, amount) {
+  const {rgb, mask} = clip
+  const w = video.videoWidth, h = video.videoHeight
+  if (!w || !h || video.readyState < 2) return false
+  const [,,sourceWidth,sourceHeight] = mode === 'raw' ? [0, 0, w, h] : rgb
+  const scale = canvas.isConnected
+    ? Math.min(1, cap * (canvas.clientWidth || sourceWidth) / sourceWidth, cap * (canvas.clientHeight || sourceHeight) / sourceHeight)
+    : 1
+  const width = Math.max(1, Math.round(sourceWidth * scale)), height = Math.max(1, Math.round(sourceHeight * scale))
+  if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height }
+  const ctx = canvas.getContext('2d', {willReadFrequently: mode === 'mix' && amount > 0})
+  if (mode === 'raw') { ctx.drawImage(video, 0, 0, w, h, 0, 0, width, height); return true }
+  if (mode === 'mask') { ctx.drawImage(video, mask[0], mask[1], mask[2], mask[3], 0, 0, width, height); return true }
+  if (!amount) { ctx.drawImage(video, rgb[0], rgb[1], rgb[2], rgb[3], 0, 0, width, height); return true }
+
+  if (!offRgb) {
+    offRgb = document.createElement('canvas'); offMask = document.createElement('canvas')
+    offRgbCtx = offRgb.getContext('2d', {willReadFrequently: true})
+    offMaskCtx = offMask.getContext('2d', {willReadFrequently: true})
+  }
+  if (offRgb.width !== width || offRgb.height !== height) {
+    offRgb.width = offMask.width = width
+    offRgb.height = offMask.height = height
+    imgRgb = imgMask = imgOut = null
+  }
+  offMaskCtx.clearRect(0, 0, width, height)
+  offMaskCtx.drawImage(video, mask[0], mask[1], mask[2], mask[3], 0, 0, width, height)
+  offRgbCtx.clearRect(0, 0, width, height)
+  offRgbCtx.drawImage(video, rgb[0], rgb[1], rgb[2], rgb[3], 0, 0, width, height)
+  imgMask = offMaskCtx.getImageData(0, 0, width, height)
+  imgRgb = offRgbCtx.getImageData(0, 0, width, height)
+  if (!imgOut || imgOut.width !== width || imgOut.height !== height) imgOut = ctx.createImageData(width, height)
+  const m = imgMask.data, c = imgRgb.data, out = imgOut.data
+  for (let i = 0; i < out.length; i += 4) {
+    const a = Math.round(255 + (m[i] - 255) * amount)
+    const r = Math.min(c[i], a), g = Math.min(c[i + 1], a), b = Math.min(c[i + 2], a)
+    if (a > 0 && a < 255) {
+      const k = 255 / a
+      out[i] = Math.min(255, (r * k) | 0)
+      out[i + 1] = Math.min(255, (g * k) | 0)
+      out[i + 2] = Math.min(255, (b * k) | 0)
+    } else {
+      out[i] = r; out[i + 1] = g; out[i + 2] = b
+    }
+    out[i + 3] = a
+  }
+  ctx.putImageData(imgOut, 0, 0)
+  return true
+}
+
+export function drawInfo() { return use2D ? '2d' : 'webgl' }
+if (typeof window !== 'undefined') window.__alphaDrawMode = drawInfo()
+
 export function draw(canvas,video,clip,mode='mix',amount=1){
   const {rgb,mask}=clip
   const {videoWidth:w,videoHeight:h}=video
+  if(!w||!h||video.readyState<2)return false
+  if(use2D)return draw2D(canvas,video,clip,mode,amount)
   const [,,sourceWidth,sourceHeight]=mode==='raw'?[0,0,w,h]:rgb
-  const scale=canvas.isConnected ? Math.min(1, 1.35*canvas.clientWidth/sourceWidth,1.35*canvas.clientHeight/sourceHeight) : 1
+  const scale=canvas.isConnected ? Math.min(1, cap*canvas.clientWidth/sourceWidth,cap*canvas.clientHeight/sourceHeight) : 1
   const width=Math.max(1,Math.round(sourceWidth*scale)),height=Math.max(1,Math.round(sourceHeight*scale))
   if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height}
   const ctx=canvas.getContext('2d')
   ctx.clearRect(0,0,width,height)
   const paint=rect=>ctx.drawImage(video,...rect,0,0,width,height)
-  if(mode==='raw')return paint([0,0,w,h])
-  if(mode==='mask')return paint(mask)
-  if(!amount)return paint(rgb)
-  if(!gl || gl.isContextLost()){
-    paint(mask)
-    const alpha=ctx.getImageData(0,0,width,height).data
-    paint(rgb)
-    const pixels=ctx.getImageData(0,0,width,height)
-    // ImageData uses straight color, including for transparent PNG export.
-    const data=pixels.data
-    for(let i=0;i<alpha.length;i+=4){
-      const a=Math.round(255+(alpha[i]-255)*amount)
-      const gain=a?255/a:0
-      data[i]*=gain
-      data[i+1]*=gain
-      data[i+2]*=gain
-      data[i+3]=a
-    }
-    ctx.putImageData(pixels,0,0)
-    return
-  }
+  if(mode==='raw'){paint([0,0,w,h]);return true}
+  if(mode==='mask'){paint(mask);return true}
+  if(!amount){paint(rgb);return true}
+  if(!gl || gl.isContextLost())return draw2D(canvas,video,clip,mode,amount)
   if(surface.width!==width||surface.height!==height){surface.width=width;surface.height=height}
   gl.viewport(0,0,width,height)
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,video)
@@ -86,4 +162,5 @@ export function draw(canvas,video,clip,mode='mix',amount=1){
   gl.uniform1f(uniforms.amount,amount)
   gl.drawArrays(gl.TRIANGLES,0,3)
   ctx.drawImage(surface,0,0)
+  return true
 }

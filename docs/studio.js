@@ -1,6 +1,6 @@
 import {illuminate} from './reveal.js?v=edges1'
-import {clips,draw} from './compositor.js?v=edges1'
-import {clipBlobUrl,readyClipUrl,directClipUrl,paintPoster} from './video-preload.js?v=preload1'
+import {clips,draw} from './compositor.js?v=mobile2'
+import {clipBlobUrl,directClipUrl,playbackUrl,paintPoster} from './video-preload.js?v=mobile2'
 // After initial load, download sample MP4s one by one in priority order so
 // preloading never competes with first paint or interactive assets.
 function warmClipsIdle(){
@@ -19,11 +19,11 @@ const ease = x => clamp(x)**2 * (3 - 2 * clamp(x))
 function player(selector,index,render){
   const root=$(selector), video=document.createElement('video'), play=root.querySelector('.play')
   const palette=root.querySelector('.palette'), board=root.querySelector('.board')
-  video.loop=video.muted=video.playsInline=true
+  video.loop=video.muted=video.defaultMuted=video.playsInline=true
+  for(const a of ['playsinline','webkit-playsinline','muted'])video.setAttribute(a,'')
   video.preload='auto'
-  // Keep the media element in the rendered document: iOS/Android WebViews often
-  // refuse to decode frames from a detached <video> drawn onto a canvas.
-  video.style.cssText='position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:0;pointer-events:none'
+  // Keep the media element composited in the document; opacity:0.01 avoids WebKit zero-opacity layer culling.
+  video.style.cssText='position:fixed;right:0;bottom:0;width:2px;height:2px;opacity:0.01;pointer-events:none'
   video.setAttribute('aria-hidden','true')
   document.body.appendChild(video)
   let visible=false,paused=reduce.matches,clip=clips[index],last=-1,raf,previousTime=-100
@@ -45,8 +45,12 @@ function player(selector,index,render){
   }
   function showPoster(){for(const c of root.querySelectorAll('canvas')){c.dataset.videoReady='';paintPoster(c,clip.file)}}
   showPoster()
+  let drawError=''
   function redraw(){
-    if(video.readyState>=2 && !video.seeking){try{render(root,video,clip);for(const c of root.querySelectorAll('canvas'))c.dataset.videoReady='1'}catch{}}
+    if(video.readyState>=2 && !video.seeking){
+      try{render(root,video,clip);for(const c of root.querySelectorAll('canvas'))if(c.width>1&&c.height>1)c.dataset.videoReady='1';drawError=''}
+      catch(e){drawError=String(e&&e.message||e)}
+    }
   }
   function stopTick(){
     if(video.cancelVideoFrameCallback)video.cancelVideoFrameCallback(raf)
@@ -72,24 +76,29 @@ function player(selector,index,render){
     else video.play().catch(err=>{if(err.name==='NotAllowedError'){paused=true;sync()}})
     redraw()
   }
-  function load(){
+  let retriedDirect=false,loadTimer=0
+  function load(forceDirect=false){
+    clearTimeout(loadTimer)
     const file=clip.file
-    const ready=readyClipUrl(file)
-    video.src=ready||directClipUrl(file)
-    video.load()
+    video.src=forceDirect?directClipUrl(file)+'?direct=1':playbackUrl(file)
+    video.dataset.clipFile=file
     last=-1
+    video.load()
     if(visible && !paused && !document.hidden)video.play().catch(err=>{if(err.name==='NotAllowedError'){paused=true;sync()}})
     else redraw()
+    if(visible)loadTimer=setTimeout(()=>{
+      if(visible && video.readyState<2 && !retriedDirect){retriedDirect=true;load(true)}
+    },6000)
   }
   video.onloadedmetadata=()=>{if(paused)video.currentTime=clip===clips[2]?3:Math.min(1,video.duration*.4)}
   video.onloadeddata=video.oncanplay=video.onseeked=redraw
   video.onplaying=()=>{stopTick();tick()}
-  video.onerror=()=>{play.textContent=tr('重试','Retry')}
+  video.onerror=()=>{if(!retriedDirect){retriedDirect=true;load(true)}else{play.textContent=tr('重试','Retry');play.title=video.error?('Media error '+video.error.code):''}}
   play.onclick=()=>{if(video.error){load();paused=false}else paused=!paused;sync()}
   new IntersectionObserver(([entry])=>{const active=entry.intersectionRatio>=.24;if(visible!==active){visible=active;sync()}},{threshold:.24}).observe(root.querySelector('canvas'))
   document.addEventListener('visibilitychange',sync)
   reduce.addEventListener('change',()=>{paused=reduce.matches;sync()})
-  return {video,redraw,play,pause(){paused=true;sync()},change(i){clip=clips[i];showPoster();load();sync()}}
+  return {video,redraw,play,pause(){paused=true;sync()},change(i){clip=clips[i];retriedDirect=false;showPoster();load();sync()}}
 }
 const hero=$('.original-hero')
 let heroVisible=false,keyHeld=false
@@ -277,3 +286,19 @@ $('.save').onclick=()=>exportFrame(false)
 $('.copy').onclick=()=>exportFrame(true)
 $('#language').addEventListener('click',()=>{describe();scrollScene()})
 addEventListener('resize',scrollScene)
+
+// Optional live media diagnostics on a phone: append ?vdebug=1 to the page URL.
+if(new URLSearchParams(location.search).get('vdebug')==='1'){
+  const box=document.createElement('pre')
+  box.style.cssText='position:fixed;left:8px;right:8px;bottom:8px;z-index:99999;margin:0;padding:8px 10px;background:rgba(0,0,0,.86);color:#8f8;font:11px/1.45 monospace;border-radius:8px;white-space:pre-wrap;pointer-events:none;max-height:45vh;overflow:hidden'
+  document.body.appendChild(box)
+  const labelOf=v=>v.dataset.clipFile||v.currentSrc.split('/').pop().split('?')[0]||'video'
+  setInterval(()=>{
+    const rows=[...document.querySelectorAll('video')].map((v,i)=>{
+      const err=v.error?' ERR'+v.error.code:''
+      return `#${i+1} [${labelOf(v)}] rs=${v.readyState}${v.paused?' paused':' playing'} t=${v.currentTime.toFixed(2)} ${v.videoWidth}x${v.videoHeight}${err} src=${v.src.startsWith('blob:')?'blob':'mp4'}`
+    })
+    const hd=window.__alphaHeroDebug?'\nhero: '+window.__alphaHeroDebug:''
+    box.textContent='mode='+(window.__alphaDrawMode||'?')+'\n'+rows.join('\n')+hd
+  },800)
+}

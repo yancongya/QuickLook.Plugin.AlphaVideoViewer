@@ -199,14 +199,14 @@ html,body{width:100%;height:100%;margin:0!important;background:transparent!impor
 @keyframes impact{from{transform:scale(.08)}to{transform:scale(1.25);opacity:0}}
 @media(prefers-reduced-motion:reduce){#pm-stage.bright .scene::before{animation:none;opacity:0}}
 </style></head><body><div class="pm-demo" id="pm-stage" data-mode="alpha"><div class="aura"></div><div class="artifact" id="pm-artifact" role="group" tabindex="0" aria-label="Alpha 视频文件和透明预览播放器"><div class="page-content" id="pm-page"><div class="page-fold"></div><div class="file-mark"><img src="./assets/alpha-logo-mono.png" alt=""></div><div class="lines"><i></i><i></i><i></i></div><div class="type" id="pm-type">MP4</div></div><div class="viewer-content" id="pm-viewer"><div class="viewer-head"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span class="filename" id="pm-filename">hourglass.mp4</span></div><div class="scene alpha-scene"><div id="gift-layers"><canvas id="gift-mask"></canvas><canvas id="live-gift"></canvas></div><div class="controls" id="pm-controls"><button class="play-control" id="pm-play" type="button" aria-label="暂停动画" title="播放/暂停"><svg viewBox="0 0 20 20"><path d="M5 4h3v12H5zm7 0h3v12h-3z"/></svg></button><input id="pm-timeline" class="timeline" type="range" min="0" max="4000" step="10" value="0" aria-label="动画时间轴"><span class="clock" id="pm-clock">00:00 / 00:04</span></div></div></div></div><span class="file-caption" id="pm-caption">hourglass.mp4</span><div class="marquee" id="pm-marquee" aria-hidden="true"></div><div class="key-row"><button id="pm-key" class="key" type="button" aria-label="按住并松开 Space"><span>SPACE</span></button><span class="key-hint" id="pm-hint">选择文件后点击空格键即可预览</span></div><div class="status" id="pm-status" aria-live="polite">把鼠标移到文件上试试</div></div><script type="module">
-import {clips,draw} from './compositor.js?v=edges1';
-import {clipBlobUrl,readyClipUrl,directClipUrl,paintPoster} from './video-preload.js?v=preload1';
+import {clips,draw} from './compositor.js?v=mobile2';
+import {clipBlobUrl,directClipUrl,playbackUrl,paintPoster} from './video-preload.js?v=mobile2';
 (()=>{
 const $=id=>document.getElementById(id);
 const stage=$('pm-stage'),art=$('pm-artifact'),key=$('pm-key'),status=$('pm-status');
 const page=$('pm-page'),viewer=$('pm-viewer'),marquee=$('pm-marquee');
 const FILE={w:104,h:130,r:11,y:145},PLAYER={w:456,h:320,r:18};
-let phase='file',held=null,heldPointer=null,animationId=0,raf=0;
+let phase='file',held=null,heldPointer=null,animationId=0,raf=0,openingNow=false,srcRetried=false;
 let selected=false,drag=null;
 let inView=true;
 if('IntersectionObserver' in window){
@@ -262,6 +262,7 @@ function geometry(isOpen){
  return {w,h:heightForPlayer(w),r:PLAYER.r,y:centerYForPlayer()};
 }
 function apply(isOpen){
+ openingNow=false;
  const s=geometry(isOpen);
  art.style.width=s.w+'px';art.style.height=s.h+'px';art.style.top=s.y+'px';art.style.borderRadius=s.r+'px';
  art.style.backgroundColor=isOpen?'#0b1425':'#fff';
@@ -304,16 +305,25 @@ function toggle(){
  cancelAnimationFrame(raf);
  const opening=phase==='file'
  if(opening){
+   openingNow=true
    playing=true
    introducing=!reduced()
    video.defaultPlaybackRate=video.playbackRate=introducing ? .55 : 1
    mask.width=150;canvas.width=150;canvas.height=267
    canvas.dataset.videoReady=''
    paintPoster(canvas,gift.file)
-   if(!video.src){
-    video.src=readyClipUrl(gift.file)||directClipUrl(gift.file);video.load();
-   }else if(video.readyState>=1)video.currentTime=0
- }else {video.pause();light(false)}
+   const wantUrl=new URL(playbackUrl(gift.file),location.href).href
+   if(video.src!==wantUrl){
+    srcRetried=false
+    video.src=wantUrl
+    video.load()
+   }else if(video.readyState>=1){video.currentTime=0}
+   // Start playback synchronously inside the user gesture before the 510ms morph.
+   if(!hostPaused && !document.hidden && !inView){/* paused by visibility below */}
+   if(!hostPaused && !document.hidden){
+     video.play().catch(e=>{if(e.name==='NotAllowedError'){drawStaticFrame();drawControls()}})
+   }
+ }else {openingNow=false;video.pause();light(false)}
  const from=geometry(!opening),to=geometry(opening);
  phase='transition';
  const token=++animationId;
@@ -413,9 +423,10 @@ window.addEventListener('keyup',e=>{
 window.addEventListener('blur',cancelHold);
 const playPause=$('pm-play'),timeline=$('pm-timeline'),clock=$('pm-clock');
 const video=document.createElement('video')
-video.loop=video.muted=video.playsInline=true
+video.loop=video.muted=video.defaultMuted=video.playsInline=true
+for(const a of ['playsinline','webkit-playsinline','muted'])video.setAttribute(a,'')
 video.preload='auto'
-video.style.cssText='position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:0;pointer-events:none'
+video.style.cssText='position:fixed;right:0;bottom:0;width:2px;height:2px;opacity:0.01;pointer-events:none'
 video.setAttribute('aria-hidden','true')
 document.body.appendChild(video)
 let durationMs=4040,currentMs=0,playing=false,hostPaused=false,callback
@@ -453,11 +464,11 @@ function drawGift(){
    mask.style.opacity=1-alpha
  }
  canvas.style.transform='translateX('+distance+'%) rotateY('+(-tilt)+'deg) scale('+scale+')'
- draw(canvas,video,gift,'mix',alpha)
- canvas.dataset.videoReady='1'
+ const ok=draw(canvas,video,gift,'mix',alpha)
+ if(ok)canvas.dataset.videoReady='1'
 }
 function render(){
- if(video.readyState<2||video.seeking||phase!=='open')return
+ if(video.readyState<2||video.seeking||(phase!=='open'&&!(phase==='transition'&&openingNow)))return
  drawGift()
  currentMs=video.currentTime*1000
  drawControls()
@@ -469,12 +480,16 @@ function next(){
 }
 function drawStaticFrame(){
  introducing=false;mask.hidden=true;light(true)
- if(video.readyState>=2)video.currentTime=Math.min(2,video.duration*.35)
- drawGift()
+ if(video.readyState>=2&&video.duration>0){
+   const target=Math.min(2,video.duration*.35)
+   if(Math.abs(video.currentTime-target)>.05)video.currentTime=target
+ }
+ if(phase==='open')drawGift()
 }
 function syncVideo(){
- if(phase!=='open'||hostPaused||document.hidden||!inView||!playing)video.pause()
- else video.play().catch(e=>{if(e.name==='NotAllowedError'){playing=false;drawStaticFrame();drawControls()}})
+ const activePhase=phase==='open'||(phase==='transition'&&openingNow)
+ if(!activePhase||hostPaused||document.hidden||!inView||!playing)video.pause()
+ else if(video.paused)video.play().catch(e=>{if(e.name==='NotAllowedError'){playing=false;drawStaticFrame();drawControls()}})
  drawControls()
 }
 video.onplaying=()=>{
@@ -484,8 +499,8 @@ video.onplaying=()=>{
 }
 video.onloadedmetadata=()=>{video.playbackRate=introducing ? .55 : 1;durationMs=video.duration*1000;timeline.max=durationMs}
 video.onseeked=render
-video.onloadeddata=()=>{if(phase==='open'&&video.paused)drawStaticFrame();else render()}
-video.oncanplay=()=>{if(phase==='open')render()}
+video.onloadeddata=()=>{srcRetried=false;if((phase==='open'||(phase==='transition'&&openingNow))&&video.paused)drawStaticFrame();else render()}
+video.oncanplay=()=>{if(phase==='open'||(phase==='transition'&&openingNow))render()}
 document.addEventListener('visibilitychange',syncVideo)
 function clockText(ms){const seconds=Math.floor(ms/1000);return '00:'+String(seconds).padStart(2,'0')}
 function drawControls(){
@@ -498,9 +513,13 @@ function drawControls(){
  playPause.dataset.state=String(playing)
  playPause.innerHTML=playing?'<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 4h3v12H5zm7 0h3v12h-3z"/></svg>':'<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 3.5v13l10-6.5z"/></svg>';
 }
-playPause.addEventListener('click',()=>{playing=!playing;syncVideo()})
+playPause.addEventListener('click',()=>{if(video.error){srcRetried=true;video.src=directClipUrl(gift.file)+'?r='+Date.now();video.load();playing=true}else playing=!playing;syncVideo()})
 timeline.addEventListener('input',()=>{introducing=false;playing=false;video.pause();video.currentTime=Number(timeline.value)/1000})
 apply(false)
+const debugOn=(()=>{try{return new URLSearchParams(location.search).get('vdebug')==='1'||new URLSearchParams(parent.location.search).get('vdebug')==='1'}catch(_){return false}})();
+if(debugOn){
+  setInterval(()=>{try{parent.window.__alphaHeroDebug='phase='+phase+' rs='+video.readyState+' paused='+video.paused+' playing='+playing+' t='+video.currentTime.toFixed(2)+' err='+(video.error?video.error.code:'-')+' inView='+inView+' src='+(video.src.startsWith('blob:')?'blob':'mp4')}catch(e){}},700)
+}
 
 addEventListener('message',e=>{
  if(e.origin!==location.origin||e.source!==parent)return;

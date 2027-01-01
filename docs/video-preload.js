@@ -26,6 +26,13 @@ export function readyClipUrl(file) {
 }
 export { directClipUrl }
 
+// Mobile WebKit / WKWebView decodes progressive MP4 URLs far more reliably than blob: URLs.
+export const nativeVideoFirst = (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) ||
+  /iPhone|iPad|iPod|Android/i.test(navigator.userAgent || '')
+export function playbackUrl(file) {
+  return nativeVideoFirst ? directClipUrl(file) : (readyClipUrl(file) || directClipUrl(file))
+}
+
 const posterEntries = new Map()
 function drawPosterTo(canvas, img) {
   const ctx = canvas.getContext('2d')
