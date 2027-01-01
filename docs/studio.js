@@ -1,6 +1,6 @@
 import {illuminate} from './reveal.js?v=edges1'
-import {clips,draw} from './compositor.js?v=mobile2'
-import {clipBlobUrl,directClipUrl,playbackUrl,paintPoster} from './video-preload.js?v=mobile2'
+import {clips,draw,drawStats} from './compositor.js?v=mobile3'
+import {clipBlobUrl,directClipUrl,playbackUrl,paintPoster,nativeVideoFirst} from './video-preload.js?v=mobile3'
 // After initial load, download sample MP4s one by one in priority order so
 // preloading never competes with first paint or interactive assets.
 function warmClipsIdle(){
@@ -8,8 +8,11 @@ function warmClipsIdle(){
   let chain=Promise.resolve()
   for(const i of order)chain=chain.then(()=>clipBlobUrl(clips[i].file))
 }
-if(document.readyState==='complete')setTimeout(warmClipsIdle,300)
-else addEventListener('load',()=>setTimeout(warmClipsIdle,300),{once:true})
+// Never background-fetch full MP4 blobs on phones: they starve the visible <video> stream.
+if(!nativeVideoFirst){
+  if(document.readyState==='complete')setTimeout(warmClipsIdle,300)
+  else addEventListener('load',()=>setTimeout(warmClipsIdle,300),{once:true})
+}
 const $ = s => document.querySelector(s)
 const en = () => document.documentElement.lang === 'en'
 const tr = (zh, english) => en() ? english : zh
@@ -21,7 +24,8 @@ function player(selector,index,render){
   const palette=root.querySelector('.palette'), board=root.querySelector('.board')
   video.loop=video.muted=video.defaultMuted=video.playsInline=true
   for(const a of ['playsinline','webkit-playsinline','muted'])video.setAttribute(a,'')
-  video.preload='auto'
+  video.preload='metadata'
+  try{video.disableRemotePlayback=true}catch{}
   // Keep the media element composited in the document; opacity:0.01 avoids WebKit zero-opacity layer culling.
   video.style.cssText='position:fixed;right:0;bottom:0;width:2px;height:2px;opacity:0.01;pointer-events:none'
   video.setAttribute('aria-hidden','true')
@@ -45,11 +49,39 @@ function player(selector,index,render){
   }
   function showPoster(){for(const c of root.querySelectorAll('canvas')){c.dataset.videoReady='';paintPoster(c,clip.file)}}
   showPoster()
-  let drawError=''
+  let drawError='',lastDrawOk=false,blankWhilePlaying=0,nativeMode=false
+  function mountNativeVideo(){
+    if(nativeMode)return
+    nativeMode=true
+    const host=root.querySelector('.raw')||(root.querySelector('canvas')&&root.querySelector('canvas').parentElement)||board
+    host.style.position=host.style.position||'relative'
+    for(const c of host.querySelectorAll('canvas'))c.style.opacity='0'
+    root.querySelectorAll('.raw i').forEach(i=>{i.style.zIndex='6'})
+    video.classList.add('native-video-fallback')
+    video.style.cssText='position:absolute;inset:0;width:100%;height:100%;opacity:1;z-index:4;background:transparent;object-fit:contain;pointer-events:auto'
+    host.appendChild(video)
+    root.classList.add('native-mode')
+    play.dataset.native='1'
+  }
   function redraw(){
     if(video.readyState>=2 && !video.seeking){
-      try{render(root,video,clip);for(const c of root.querySelectorAll('canvas'))if(c.width>1&&c.height>1)c.dataset.videoReady='1';drawError=''}
-      catch(e){drawError=String(e&&e.message||e)}
+      try{
+        const ok=render(root,video,clip)!==false
+        if(ok){
+          lastDrawOk=true;blankWhilePlaying=0
+          for(const c of root.querySelectorAll('canvas'))if(c.width>1&&c.height>1)c.dataset.videoReady='1'
+          drawError=''
+        }else{
+          lastDrawOk=false
+          for(const c of root.querySelectorAll('canvas'))if(c.dataset.videoReady!=='1')paintPoster(c,clip.file)
+          // Video clock advances but decoder delivers blank frames to canvas (common on X5/UC kernels):
+          // switch to a real visible <video> element so playback is still visible natively.
+          if(!nativeMode && !video.paused && video.currentTime>0.4){
+            blankWhilePlaying++
+            if(blankWhilePlaying>=6)mountNativeVideo()
+          }
+        }
+      }catch(e){drawError=String(e&&e.message||e)}
     }
   }
   function stopTick(){
@@ -65,15 +97,28 @@ function player(selector,index,render){
     }
     raf=video.requestVideoFrameCallback?.(tick)??requestAnimationFrame(tick)
   }
+  function syncPlayUi(){
+    const pausedNow=paused||video.paused||nativeMode&&video.paused
+    play.textContent=pausedNow?'▶':'Ⅱ'
+    play.title=pausedNow?tr('播放','Play'):tr('暂停','Pause')
+  }
+  function tryPlay(){
+    if(visible)video.preload='auto'
+    const p=video.play()
+    if(p&&p.catch)p.catch(err=>{
+      if(err&&err.name==='AbortError')return
+      if(err&&err.name==='NotAllowedError'){paused=true;syncPlayUi()}
+    })
+  }
   function sync(){
     stopTick()
-    play.textContent=paused?'▶':'Ⅱ'
-    play.title=paused?tr('播放','Play'):tr('暂停','Pause')
-    if(!visible||document.hidden)return video.pause()
+    syncPlayUi()
+    if(!visible||document.hidden){video.preload='metadata';video.pause();syncPlayUi();return}
     if(!video.src)load()
     if(paused)video.pause()
     else if(!video.paused)tick()
-    else video.play().catch(err=>{if(err.name==='NotAllowedError'){paused=true;sync()}})
+    else tryPlay()
+    syncPlayUi()
     redraw()
   }
   let retriedDirect=false,loadTimer=0
@@ -83,18 +128,21 @@ function player(selector,index,render){
     video.src=forceDirect?directClipUrl(file)+'?direct=1':playbackUrl(file)
     video.dataset.clipFile=file
     last=-1
+    video.preload=visible?'auto':'metadata'
     video.load()
-    if(visible && !paused && !document.hidden)video.play().catch(err=>{if(err.name==='NotAllowedError'){paused=true;sync()}})
+    if(visible && !paused && !document.hidden)tryPlay()
     else redraw()
     if(visible)loadTimer=setTimeout(()=>{
       if(visible && video.readyState<2 && !retriedDirect){retriedDirect=true;load(true)}
     },6000)
   }
   video.onloadedmetadata=()=>{if(paused)video.currentTime=clip===clips[2]?3:Math.min(1,video.duration*.4)}
-  video.onloadeddata=video.oncanplay=video.onseeked=redraw
-  video.onplaying=()=>{stopTick();tick()}
-  video.onerror=()=>{if(!retriedDirect){retriedDirect=true;load(true)}else{play.textContent=tr('重试','Retry');play.title=video.error?('Media error '+video.error.code):''}}
-  play.onclick=()=>{if(video.error){load();paused=false}else paused=!paused;sync()}
+  video.onloadeddata=video.oncanplay=video.onseeked=()=>{redraw();syncPlayUi()}
+  video.onplaying=()=>{syncPlayUi();stopTick();tick()}
+  video.onplay=syncPlayUi
+  video.onpause=()=>{syncPlayUi();if(!paused)play.textContent='▶'}
+  video.onerror=()=>{if(!retriedDirect){retriedDirect=true;load(true)}else{paused=true;play.textContent=tr('重试','Retry');play.title=video.error?('Media error '+video.error.code):''}}
+  play.onclick=()=>{if(video.error||video.paused||paused){paused=false;if(video.error)load();sync()}else{paused=true;sync()}}
   new IntersectionObserver(([entry])=>{const active=entry.intersectionRatio>=.24;if(visible!==active){visible=active;sync()}},{threshold:.24}).observe(root.querySelector('canvas'))
   document.addEventListener('visibilitychange',sync)
   reduce.addEventListener('change',()=>{paused=reduce.matches;sync()})
@@ -154,8 +202,9 @@ hero.addEventListener('load',()=>applyTheme())
 $('#language').addEventListener('click',()=>applyTheme())
 applyTheme()
 const merge=player('#why',3,(r,v,c)=>{
-  if(amount<1)draw(layers[0].firstElementChild,v,c,'mask')
-  draw(layers[1].firstElementChild,v,c,'mix',amount)
+  const okMask=amount<1?draw(layers[0].firstElementChild,v,c,'mask'):true
+  const okMain=draw(layers[1].firstElementChild,v,c,'mix',amount)
+  return okMask&&okMain
 })
 function scrollScene(){
   const rect=story.getBoundingClientRect()
@@ -228,8 +277,9 @@ function outline(){
   })
 }
 const formats=player('#features',0,(r,v,c)=>{
-  draw($('.raw canvas'),v,c,'raw')
-  draw($('.compare .board canvas'),v,c)
+  const okRaw=draw($('.raw canvas'),v,c,'raw')
+  const okMix=draw($('.compare .board canvas'),v,c)
+  return okRaw&&okMix
 })
 formats.video.addEventListener('loadedmetadata',outline)
 new ResizeObserver(outline).observe($('.raw'))
@@ -244,9 +294,10 @@ describe()
 let mode='mix'
 const timeline=$('.timeline')
 const lab=player('#demo',1,(r,v,c)=>{
-  draw(r.querySelector('canvas'),v,c,mode)
+  const ok=draw(r.querySelector('canvas'),v,c,mode)
   timeline.value=Math.min(79,Math.floor(v.currentTime*25))
   $('.work figure output').textContent=String(+timeline.value+1).padStart(2,'0')+' / 80'
+  return ok
 })
 const modes=document.querySelectorAll('.modes button')
 modes.forEach((b,i)=>b.onclick=()=>{
@@ -296,9 +347,11 @@ if(new URLSearchParams(location.search).get('vdebug')==='1'){
   setInterval(()=>{
     const rows=[...document.querySelectorAll('video')].map((v,i)=>{
       const err=v.error?' ERR'+v.error.code:''
-      return `#${i+1} [${labelOf(v)}] rs=${v.readyState}${v.paused?' paused':' playing'} t=${v.currentTime.toFixed(2)} ${v.videoWidth}x${v.videoHeight}${err} src=${v.src.startsWith('blob:')?'blob':'mp4'}`
+      const native=v.classList.contains('native-video-fallback')?'NATIVE ':''
+      return `#${i+1} ${native}[${labelOf(v)}] rs=${v.readyState}${v.paused?' paused':' PLAYING'} t=${v.currentTime.toFixed(2)} dur=${(v.duration||0).toFixed(2)} ${v.videoWidth}x${v.videoHeight}${err} src=${v.src.startsWith('blob:')?'blob':'mp4'}`
     })
     const hd=window.__alphaHeroDebug?'\nhero: '+window.__alphaHeroDebug:''
-    box.textContent='mode='+(window.__alphaDrawMode||'?')+'\n'+rows.join('\n')+hd
+    const ds=drawStats()
+    box.textContent='mode='+ds.mode+' okDraws='+ds.goodDraws+' skipBlank='+ds.skippedBlank+'\n'+rows.join('\n')+hd
   },800)
 }

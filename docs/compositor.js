@@ -84,6 +84,13 @@ const use2D = force2D || !webglUsable
 const cap = Math.min(2.5, Math.max(1.35, window.devicePixelRatio || 1));
 
 let offRgb, offMask, offRgbCtx, offMaskCtx, imgRgb, imgMask, imgOut
+let skippedBlankDraws = 0, goodDraws = 0
+function frameHasContent(data) {
+  for (let i = 0; i < data.length; i += 20) {
+    if (data[i] > 8 || data[i + 1] > 8 || data[i + 2] > 8) return true
+  }
+  return false
+}
 function draw2D(canvas, video, clip, mode, amount) {
   const {rgb, mask} = clip
   const w = video.videoWidth, h = video.videoHeight
@@ -93,11 +100,6 @@ function draw2D(canvas, video, clip, mode, amount) {
     ? Math.min(1, cap * (canvas.clientWidth || sourceWidth) / sourceWidth, cap * (canvas.clientHeight || sourceHeight) / sourceHeight)
     : 1
   const width = Math.max(1, Math.round(sourceWidth * scale)), height = Math.max(1, Math.round(sourceHeight * scale))
-  if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height }
-  const ctx = canvas.getContext('2d', {willReadFrequently: mode === 'mix' && amount > 0})
-  if (mode === 'raw') { ctx.drawImage(video, 0, 0, w, h, 0, 0, width, height); return true }
-  if (mode === 'mask') { ctx.drawImage(video, mask[0], mask[1], mask[2], mask[3], 0, 0, width, height); return true }
-  if (!amount) { ctx.drawImage(video, rgb[0], rgb[1], rgb[2], rgb[3], 0, 0, width, height); return true }
 
   if (!offRgb) {
     offRgb = document.createElement('canvas'); offMask = document.createElement('canvas')
@@ -109,6 +111,24 @@ function draw2D(canvas, video, clip, mode, amount) {
     offRgb.height = offMask.height = height
     imgRgb = imgMask = imgOut = null
   }
+  const ctx = canvas.getContext('2d', {willReadFrequently: mode === 'mix' && amount > 0})
+
+  // Non-composited modes still go through offscreen buffer first so a blank decoder
+  // frame never clears the poster that is currently on screen.
+  if (mode === 'raw' || mode === 'mask' || !amount) {
+    const [x, y, rw, rh] = mode === 'raw' ? [0, 0, w, h] : (mode === 'mask' ? mask : rgb)
+    offRgbCtx.clearRect(0, 0, width, height)
+    offRgbCtx.drawImage(video, x, y, rw, rh, 0, 0, width, height)
+    if (!frameHasContent(offRgbCtx.getImageData(0, 0, width, height).data)) {
+      skippedBlankDraws++
+      return false
+    }
+    if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height }
+    ctx.drawImage(offRgb, 0, 0)
+    goodDraws++
+    return true
+  }
+
   offMaskCtx.clearRect(0, 0, width, height)
   offMaskCtx.drawImage(video, mask[0], mask[1], mask[2], mask[3], 0, 0, width, height)
   offRgbCtx.clearRect(0, 0, width, height)
@@ -117,9 +137,14 @@ function draw2D(canvas, video, clip, mode, amount) {
   imgRgb = offRgbCtx.getImageData(0, 0, width, height)
   if (!imgOut || imgOut.width !== width || imgOut.height !== height) imgOut = ctx.createImageData(width, height)
   const m = imgMask.data, c = imgRgb.data, out = imgOut.data
+  let maxC = 0, alphaCount = 0
   for (let i = 0; i < out.length; i += 4) {
     const a = Math.round(255 + (m[i] - 255) * amount)
     const r = Math.min(c[i], a), g = Math.min(c[i + 1], a), b = Math.min(c[i + 2], a)
+    if (a > 8) alphaCount++
+    if (r > maxC) maxC = r
+    if (g > maxC) maxC = g
+    if (b > maxC) maxC = b
     if (a > 0 && a < 255) {
       const k = 255 / a
       out[i] = Math.min(255, (r * k) | 0)
@@ -130,11 +155,15 @@ function draw2D(canvas, video, clip, mode, amount) {
     }
     out[i + 3] = a
   }
+  if (maxC <= 8 || alphaCount === 0) { skippedBlankDraws++; return false }
+  if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height }
   ctx.putImageData(imgOut, 0, 0)
+  goodDraws++
   return true
 }
 
 export function drawInfo() { return use2D ? '2d' : 'webgl' }
+export function drawStats() { return { mode: drawInfo(), skippedBlank: skippedBlankDraws, goodDraws } }
 if (typeof window !== 'undefined') window.__alphaDrawMode = drawInfo()
 
 export function draw(canvas,video,clip,mode='mix',amount=1){

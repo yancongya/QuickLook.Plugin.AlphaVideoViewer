@@ -198,9 +198,9 @@ html,body{width:100%;height:100%;margin:0!important;background:transparent!impor
 #gift-layers.flash::after{content:"";position:absolute;width:115%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,transparent 64%,#a3f7ff8c 67%,white 68%,#988cffb0 69%,transparent 71%);animation:impact .64s cubic-bezier(.18,.66,.23,1) both}
 @keyframes impact{from{transform:scale(.08)}to{transform:scale(1.25);opacity:0}}
 @media(prefers-reduced-motion:reduce){#pm-stage.bright .scene::before{animation:none;opacity:0}}
-</style></head><body><div class="pm-demo" id="pm-stage" data-mode="alpha"><div class="aura"></div><div class="artifact" id="pm-artifact" role="group" tabindex="0" aria-label="Alpha 视频文件和透明预览播放器"><div class="page-content" id="pm-page"><div class="page-fold"></div><div class="file-mark"><img src="./assets/alpha-logo-mono.png" alt=""></div><div class="lines"><i></i><i></i><i></i></div><div class="type" id="pm-type">MP4</div></div><div class="viewer-content" id="pm-viewer"><div class="viewer-head"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span class="filename" id="pm-filename">hourglass.mp4</span></div><div class="scene alpha-scene"><div id="gift-layers"><canvas id="gift-mask"></canvas><canvas id="live-gift"></canvas></div><div class="controls" id="pm-controls"><button class="play-control" id="pm-play" type="button" aria-label="暂停动画" title="播放/暂停"><svg viewBox="0 0 20 20"><path d="M5 4h3v12H5zm7 0h3v12h-3z"/></svg></button><input id="pm-timeline" class="timeline" type="range" min="0" max="4000" step="10" value="0" aria-label="动画时间轴"><span class="clock" id="pm-clock">00:00 / 00:04</span></div></div></div></div><span class="file-caption" id="pm-caption">hourglass.mp4</span><div class="marquee" id="pm-marquee" aria-hidden="true"></div><div class="key-row"><button id="pm-key" class="key" type="button" aria-label="按住并松开 Space"><span>SPACE</span></button><span class="key-hint" id="pm-hint">选择文件后点击空格键即可预览</span></div><div class="status" id="pm-status" aria-live="polite">把鼠标移到文件上试试</div></div><script type="module">
-import {clips,draw} from './compositor.js?v=mobile2';
-import {clipBlobUrl,directClipUrl,playbackUrl,paintPoster} from './video-preload.js?v=mobile2';
+</style></head><body><div class="pm-demo" id="pm-stage" data-mode="alpha"><div class="aura"></div><div class="artifact" id="pm-artifact" role="group" tabindex="0" aria-label="Alpha 视频文件和透明预览播放器"><div class="page-content" id="pm-page"><div class="page-fold"></div><div class="file-mark"><img src="./assets/alpha-logo-mono.png?v=3" alt=""></div><div class="lines"><i></i><i></i><i></i></div><div class="type" id="pm-type">MP4</div></div><div class="viewer-content" id="pm-viewer"><div class="viewer-head"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span class="filename" id="pm-filename">hourglass.mp4</span></div><div class="scene alpha-scene"><div id="gift-layers"><canvas id="gift-mask"></canvas><canvas id="live-gift"></canvas></div><div class="controls" id="pm-controls"><button class="play-control" id="pm-play" type="button" aria-label="暂停动画" title="播放/暂停"><svg viewBox="0 0 20 20"><path d="M5 4h3v12H5zm7 0h3v12h-3z"/></svg></button><input id="pm-timeline" class="timeline" type="range" min="0" max="4000" step="10" value="0" aria-label="动画时间轴"><span class="clock" id="pm-clock">00:00 / 00:04</span></div></div></div></div><span class="file-caption" id="pm-caption">hourglass.mp4</span><div class="marquee" id="pm-marquee" aria-hidden="true"></div><div class="key-row"><button id="pm-key" class="key" type="button" aria-label="按住并松开 Space"><span>SPACE</span></button><span class="key-hint" id="pm-hint">选择文件后点击空格键即可预览</span></div><div class="status" id="pm-status" aria-live="polite">把鼠标移到文件上试试</div></div><script type="module">
+import {clips,draw,drawStats} from './compositor.js?v=mobile3';
+import {clipBlobUrl,directClipUrl,playbackUrl,paintPoster,nativeVideoFirst} from './video-preload.js?v=mobile3';
 (()=>{
 const $=id=>document.getElementById(id);
 const stage=$('pm-stage'),art=$('pm-artifact'),key=$('pm-key'),status=$('pm-status');
@@ -320,9 +320,7 @@ function toggle(){
    }else if(video.readyState>=1){video.currentTime=0}
    // Start playback synchronously inside the user gesture before the 510ms morph.
    if(!hostPaused && !document.hidden && !inView){/* paused by visibility below */}
-   if(!hostPaused && !document.hidden){
-     video.play().catch(e=>{if(e.name==='NotAllowedError'){drawStaticFrame();drawControls()}})
-   }
+   if(!hostPaused && !document.hidden)tryHeroPlay()
  }else {openingNow=false;video.pause();light(false)}
  const from=geometry(!opening),to=geometry(opening);
  phase='transition';
@@ -432,8 +430,10 @@ document.body.appendChild(video)
 let durationMs=4040,currentMs=0,playing=false,hostPaused=false,callback
 const canvas=$('live-gift'),mask=$('gift-mask'),gift=clips[3]
 const startHeroWarm=()=>clipBlobUrl(gift.file)
-if(document.readyState==='complete')setTimeout(startHeroWarm,200)
-else addEventListener('load',()=>setTimeout(startHeroWarm,200),{once:true})
+if(!nativeVideoFirst){
+  if(document.readyState==='complete')setTimeout(startHeroWarm,200)
+  else addEventListener('load',()=>setTimeout(startHeroWarm,200),{once:true})
+}
 paintPoster(canvas,gift.file)
 let introducing=false
 function smooth(t){
@@ -447,6 +447,7 @@ function light(on){
  if(on)video.defaultPlaybackRate=video.playbackRate=1
 }
 function drawGift(){
+ if(heroNativeMode){introducing=false;mask.hidden=true;light(true);return}
  // Only opening the file arms the introduction. Native video looping never does.
  const t=video.currentTime
  if(t>=2.12)introducing=false
@@ -465,7 +466,9 @@ function drawGift(){
  }
  canvas.style.transform='translateX('+distance+'%) rotateY('+(-tilt)+'deg) scale('+scale+')'
  const ok=draw(canvas,video,gift,'mix',alpha)
+ heroLastDrawFailed=!ok
  if(ok)canvas.dataset.videoReady='1'
+ else if(canvas.dataset.videoReady!=='1')paintPoster(canvas,gift.file)
 }
 function render(){
  if(video.readyState<2||video.seeking||(phase!=='open'&&!(phase==='transition'&&openingNow)))return
@@ -486,39 +489,100 @@ function drawStaticFrame(){
  }
  if(phase==='open')drawGift()
 }
+let heroNativeMode=false,heroBlankWhilePlaying=0,lastHeroTime=-1,heroStallTicks=0,heroLastDrawFailed=false
+function mountHeroNative(){
+ if(heroNativeMode)return
+ heroNativeMode=true
+ heroBlankWhilePlaying=0
+ const wrap=$('gift-layers')
+ video.style.cssText='position:absolute;inset:0;width:100%;height:100%;opacity:1;z-index:5;object-fit:contain;pointer-events:none;background:transparent'
+ video.preload='auto'
+ wrap.appendChild(video)
+ canvas.style.visibility='hidden';mask.style.visibility='hidden'
+ const name=$('pm-filename');if(name)name.textContent=gift.file+'.mp4 · 原生预览'
+}
+function syncDuration(){
+ if(isFinite(video.duration)&&video.duration>0)durationMs=Math.round(video.duration*1000)
+ if(!isFinite(durationMs)||durationMs<=0)durationMs=4040
+ const mx=String(Math.round(durationMs))
+ if(timeline.max!==mx)timeline.max=mx
+}
+function tryHeroPlay(){
+ video.preload='auto'
+ const p=video.play()
+ if(p&&p.catch)p.catch(e=>{
+  if(e&&e.name==='AbortError'){setTimeout(()=>{const active=phase==='open'||(phase==='transition'&&openingNow);if(active&&playing&&!video.error)video.play().catch(()=>{})},180);return}
+  playing=false
+  drawStaticFrame()
+  drawControls()
+ })
+}
 function syncVideo(){
  const activePhase=phase==='open'||(phase==='transition'&&openingNow)
- if(!activePhase||hostPaused||document.hidden||!inView||!playing)video.pause()
- else if(video.paused)video.play().catch(e=>{if(e.name==='NotAllowedError'){playing=false;drawStaticFrame();drawControls()}})
+ if(!activePhase){video.preload='metadata';video.pause()}
+ else if(hostPaused||document.hidden||!inView||!playing)video.pause()
+ else if(video.paused)tryHeroPlay()
  drawControls()
 }
 video.onplaying=()=>{
+ drawControls()
  if(video.cancelVideoFrameCallback)video.cancelVideoFrameCallback(callback)
  else cancelAnimationFrame(callback)
  next()
 }
-video.onloadedmetadata=()=>{video.playbackRate=introducing ? .55 : 1;durationMs=video.duration*1000;timeline.max=durationMs}
+video.onplay=drawControls
+video.onpause=drawControls
+video.onloadedmetadata=()=>{video.playbackRate=introducing ? .55 : 1;syncDuration();drawControls()}
+video.ondurationchange=()=>{syncDuration();drawControls()}
 video.onseeked=render
-video.onloadeddata=()=>{srcRetried=false;if((phase==='open'||(phase==='transition'&&openingNow))&&video.paused)drawStaticFrame();else render()}
-video.oncanplay=()=>{if(phase==='open'||(phase==='transition'&&openingNow))render()}
+video.onloadeddata=()=>{srcRetried=false;syncDuration();if((phase==='open'||(phase==='transition'&&openingNow))&&video.paused)drawStaticFrame();else render()}
+video.oncanplay=()=>{syncDuration();if(phase==='open'||(phase==='transition'&&openingNow))render()}
 document.addEventListener('visibilitychange',syncVideo)
-function clockText(ms){const seconds=Math.floor(ms/1000);return '00:'+String(seconds).padStart(2,'0')}
+// Watchdog: recover from partial MP4 stalls or fake 'playing' UI; escalate to native <video> when canvas gets blank frames.
+setInterval(()=>{
+ const active=phase==='open'||(phase==='transition'&&openingNow)
+ if(!active)return
+ syncDuration()
+ if(!playing||hostPaused||document.hidden||!inView){drawControls();return}
+ if(video.error)return
+ if(video.paused){
+  heroStallTicks++
+  if(heroStallTicks>=4&&!srcRetried){srcRetried=true;video.src=directClipUrl(gift.file)+'?r='+Date.now();video.load();if(playing)tryHeroPlay()}
+  else if(heroStallTicks>=10){playing=false;drawStaticFrame();drawControls()}
+ }else{
+  heroStallTicks=0
+  const advanced=video.currentTime-lastHeroTime
+  lastHeroTime=video.currentTime
+  if(advanced>0.05){
+   if(heroLastDrawFailed)heroBlankWhilePlaying++
+   else heroBlankWhilePlaying=0
+   if(!heroNativeMode&&heroBlankWhilePlaying>=4)mountHeroNative()
+  }
+ }
+ drawControls()
+},1500)
+function clockText(ms){const seconds=Math.floor((isFinite(ms)&&ms>0?ms:0)/1000);return '00:'+String(seconds).padStart(2,'0')}
 function drawControls(){
+ syncDuration()
  timeline.value=Math.round(currentMs);
- timeline.style.setProperty('--played',(currentMs/durationMs*100)+'%');
+ timeline.style.setProperty('--played',(currentMs/Math.max(1,durationMs)*100)+'%');
  clock.textContent=clockText(currentMs)+' / '+clockText(durationMs);
- playPause.setAttribute('aria-label',english?(playing?'Pause animation':'Play animation'):(playing?'暂停动画':'播放动画'));
- playPause.title=english?(playing?'Pause':'Play'):(playing?'暂停':'播放');
- if(playPause.dataset.state===String(playing))return
- playPause.dataset.state=String(playing)
- playPause.innerHTML=playing?'<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 4h3v12H5zm7 0h3v12h-3z"/></svg>':'<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 3.5v13l10-6.5z"/></svg>';
+ const activePhase=phase==='open'||(phase==='transition'&&openingNow)
+ // Show pause icon only when video is truly playing (or during visibility/host pause auto-resume).
+ const showPlaying=activePhase&&playing&&(!video.paused||hostPaused||!inView||document.hidden)
+ playPause.setAttribute('aria-label',english?(showPlaying?'Pause animation':'Play animation'):(showPlaying?'暂停动画':'播放动画'));
+ playPause.title=english?(showPlaying?'Pause':'Play'):(showPlaying?'暂停':'播放');
+ if(playPause.dataset.state===String(showPlaying))return
+ playPause.dataset.state=String(showPlaying)
+ playPause.innerHTML=showPlaying?'<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 4h3v12H5zm7 0h3v12H5z"/></svg>':'<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 3.5v13l10-6.5z"/></svg>';
 }
-playPause.addEventListener('click',()=>{if(video.error){srcRetried=true;video.src=directClipUrl(gift.file)+'?r='+Date.now();video.load();playing=true}else playing=!playing;syncVideo()})
+playPause.addEventListener('click',()=>{if(video.error){srcRetried=true;video.src=directClipUrl(gift.file)+'?r='+Date.now();video.load();playing=true;heroStallTicks=0}else playing=!(playing&&!video.paused);heroStallTicks=0;syncVideo()})
+$('gift-layers').addEventListener('click',e=>{if(phase==='open'&&!e.target.closest('#pm-controls'))playPause.click()})
 timeline.addEventListener('input',()=>{introducing=false;playing=false;video.pause();video.currentTime=Number(timeline.value)/1000})
 apply(false)
 const debugOn=(()=>{try{return new URLSearchParams(location.search).get('vdebug')==='1'||new URLSearchParams(parent.location.search).get('vdebug')==='1'}catch(_){return false}})();
 if(debugOn){
-  setInterval(()=>{try{parent.window.__alphaHeroDebug='phase='+phase+' rs='+video.readyState+' paused='+video.paused+' playing='+playing+' t='+video.currentTime.toFixed(2)+' err='+(video.error?video.error.code:'-')+' inView='+inView+' src='+(video.src.startsWith('blob:')?'blob':'mp4')}catch(e){}},700)
+  setInterval(()=>{try{const ds=drawStats();parent.window.__alphaHeroDebug='phase='+phase+' rs='+video.readyState+(video.paused?' paused':' PLAYING')+' t='+video.currentTime.toFixed(2)+' dur='+(video.duration||0).toFixed(2)+' '+(heroNativeMode?'NATIVE ':'')+'okDraw='+ds.goodDraws+' err='+(video.error?video.error.code:'-')+' src='+(video.src.startsWith('blob:')?'blob':'mp4')}catch(e){}},700)
 }
 
 addEventListener('message',e=>{
