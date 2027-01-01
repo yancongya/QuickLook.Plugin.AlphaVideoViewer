@@ -15,7 +15,7 @@
 
 <p align="center"><a href="README.md">English</a> | <a href="README.zh-CN.md">简体中文</a></p>
 
-A [QuickLook](https://github.com/QL-Win/QuickLook) plugin for previewing **alpha-channel transparent videos** used in live streaming — **[ByteDance AlphaPlayer](https://github.com/bytedance/AlphaPlayer)**, **[Tencent VAP](https://github.com/Tencent/vap)**, and **[YYEVA](https://github.com/yylive/YYEVA)** alpha/RGB-split assets (`.mp4` / `.mov` / `.m4v`) — as real transparent composites in a WebView2 panel. Landing page: https://yancongya.github.io/QuickLook.Plugin.AlphaVideoViewer/
+A [QuickLook](https://github.com/QL-Win/QuickLook) plugin for previewing **alpha-channel transparent videos** used in live streaming — **[ByteDance AlphaPlayer](https://github.com/bytedance/AlphaPlayer)**, **[Tencent VAP](https://github.com/Tencent/vap)**, and **[YYEVA](https://github.com/yylive/YYEVA)** alpha/RGB-split assets (`.mp4` / `.mov` / `.m4v`) — as real transparent composites in a WebView2 panel. Repository: [yancongya/QuickLook.Plugin.AlphaVideoViewer](https://github.com/yancongya/QuickLook.Plugin.AlphaVideoViewer) · Landing page: [yancongya.github.io/QuickLook.Plugin.AlphaVideoViewer](https://yancongya.github.io/QuickLook.Plugin.AlphaVideoViewer/)
 
 ## Related repositories
 
@@ -33,8 +33,9 @@ A [QuickLook](https://github.com/QL-Win/QuickLook) plugin for previewing **alpha
 
 ## Features
 
-- **Metadata-first detection** checks VAP `vapc` (including [Vap Pro samples](https://github.com/Tencent/vap/blob/master/MIGRATION.md)) and embedded YYEVA configuration. Without metadata, Smart requires matching mattes at three distinct timestamps in the same layout.
-- **Alpha Video detection**. Hold the preview mode button and choose Smart (default), Metadata only or Relaxed (two frames). Both plugins share this setting on subsequent opens. Filename overrides take priority by default. For minimal false positives choose Metadata only and disable filename overrides. Short, flat or untagged clips may fall back to QuickLook. Basic compositing excludes encrypted files and dynamic resource replacement.
+- **Live-streaming alpha formats**: targets Alpha/RGB split assets from ByteDance AlphaPlayer, Tencent VAP (`vapc`, including [Vap Pro samples](https://github.com/Tencent/vap/blob/master/MIGRATION.md)) and YYEVA (`.mp4` / `.mov` / `.m4v`), not generic transparent-video playback.
+- **Metadata-first detection**: reads VAP `vapc` (`VAPX` is flagged in the info panel) and embedded YYEVA configuration first; a valid configuration confirms takeover immediately and skips pixel probing. Without metadata, MP4 dimensions are pre-filtered and Media Foundation probes pixels.
+- **Three takeover policies**: hold the preview mode button to choose Smart (default, at least three distinct timestamps matching in the same layout), Metadata only (no pixel probing) or Relaxed (two frames), and toggle filename overrides separately. The setting is shared with the aggregated MotionViewer plugin and applies to the next file opened. Untagged, flat, short, undecodable or inconclusive clips are handed back to QuickLook; the frontend only composites and switches preview modes. Basic compositing excludes encrypted files and dynamic resource replacement.
 - **WebGL compositing**: a minimal self-written compositor samples two source regions from one frame texture, outputs premultiplied `rgb × alpha`, and is driven by `requestVideoFrameCallback` so the GPU stays idle while paused; includes an Alpha-only grayscale debug view
 - **Streaming video input**: loads video through a `WebResourceRequested` + `RangeStream` virtual route (`https://alphavideo.local/`) without duplicating the whole file as a base64 string
 - **Playback & frame tools**: frame stepping (`←` / `→`), `Space` play/pause, speed cycling (`0.5x` / `1x` / `1.5x` / `2x`), progress seek, loop, volume, preview-mode and layout switching
@@ -63,8 +64,21 @@ https://github.com/user-attachments/assets/63008fd4-4942-4028-bef5-a741ddf75c10
 ## Usage
 
 1. Select a supported `.mp4`, `.mov`, or `.m4v` file in File Explorer
-2. Press Space; the plugin opens when VAP or YYEVA metadata or frame probing confirms an alpha-split asset (or the filename carries a force marker)
-3. Switch preview mode/layout, step frames, inspect performance, or export a transparent PNG
+2. Press Space; the plugin takes over when VAP / YYEVA metadata, an enabled filename override or Smart/Relaxed pixel probing confirms an AlphaLike asset; otherwise QuickLook's native video preview handles it
+3. Switch detection policy (applies to the next opened file), preview mode/packing, step frames, inspect performance, or export a transparent PNG
+
+### Takeover detection policies (host)
+
+| Policy | Behaviour | When to use |
+| --- | --- | --- |
+| Official metadata (always first) | VAP `vapc` (including Vap Pro) or embedded YYEVA config supplies `rgbFrame` / `aFrame`; takeover is confirmed and pixel probing is skipped | Most VAP and YYEVA assets |
+| Smart (default) | Without metadata, Media Foundation samples frames and requires matte/colour alignment at three distinct timestamps in the same layout | Daily previews with a balance of accuracy and coverage |
+| Metadata only | Accepts only VAP / YYEVA metadata plus filename overrides when enabled; skips pixel probing entirely | Strictly avoid taking over ordinary videos |
+| Relaxed | Lowers matte and alignment thresholds; two matching timestamps are enough | Dark, short or faint-mask split clips, with a higher false-positive risk |
+
+- To switch, hold the preview-mode button (~450 ms) to open the list, pick Smart / Metadata only / Relaxed under Open next time, and optionally set Allow filename override. Official metadata always takes priority and is not a fourth dropdown item.
+- Forced filename markers (on by default): `_alpha`, `.alpha`, `-alpha`, `_vap`, `.vap` or `-vap` before the extension force takeover even without metadata; disable them if not wanted.
+- Every policy excludes folders and non-`.mp4`/`.mov`/`.m4v` containers. `NotAlpha` (both halves colourful), failed decodes, flat or too-short clips and `Unknown` (too few matching frames) always go back to QuickLook instead of compositing on a geometry guess.
 
 | Action | How |
 | --- | --- |
@@ -72,19 +86,19 @@ https://github.com/user-attachments/assets/63008fd4-4942-4028-bef5-a741ddf75c10
 | Step one frame | `←` / `→` or the previous/next frame buttons |
 | Speed | The speed button (`0.5x` / `1x` / `1.5x` / `2x`) |
 | Seek | Click or drag the progress bar |
-| Preview mode | Top-right mode button (Auto / Alpha compositing / Alpha only / Plain video) |
-| Layout / split side | Top-right layout button (auto or manual half/quadrant candidates) |
+| Preview mode | Top-right mode button: click cycles Auto / Alpha compositing / Alpha only / Plain video; hold (~450 ms) opens the full list plus detection policy and filename overrides |
+| Packing layout | Top-right packing button: click cycles Auto / half Left / Right / Top / Bottom; hold (~450 ms) opens the list including Next quarter-mask candidate. VAP / YYEVA metadata clips keep their fixed official layout and manual entries are disabled |
 | Save / copy PNG | Save button / `Ctrl+C` |
 | Info & Performance panel | Top-right Info button (hover or click to pin; drag, edge-resize, double-click reset, copy summary) |
 | Background | Top-right background button: click to cycle (default/checker/white/black); hold for ~450 ms or right-click to pick a custom color |
 | Zoom / pan | `Ctrl` + mouse wheel / drag / double-click reset |
-| Force takeover | Append `_alpha`, `.alpha`, `-alpha`, `_vap`, `.vap`, or `-vap` before the extension |
+| Force takeover | Append `_alpha`, `.alpha`, `-alpha`, `_vap`, `.vap`, or `-vap` before the extension (toggleable in the mode menu) |
 
 ## Notes and caveats
 
 - **Routing boundary**. Only `.mp4`, `.mov` and `.m4v` are checked. Uncertain matches go back to QuickLook.
-- **Detection limits**: `.vap` / ZIP / JSON / YYEVA metadata is not parsed and dynamic elements are not restored; quadrant-mask layouts are inferred from pixels and composited with the inferred rectangles
-- **Out of scope**: `.gif`, `.webm`, and other transparent containers are not handled
+- **Detection limits**: standalone `.vap` / ZIP / JSON project files are not parsed, and YYEVA dynamic elements are not restored; YYEVA only reads the embedded Alpha/RGB rectangle config in the MP4 `moov` box. Without metadata, half/quadrant layouts are inferred from pixels and composited with the inferred rectangles; VAP / YYEVA metadata clips keep the official fixed rectangles
+- **Out of scope**: `.gif`, `.webm`, other transparent containers, and ordinary videos (no metadata, no active forced marker, or failed pixel probing) are not handled
 - **PNG export**: the current frame is written beside the source video as `<name>_<timestamp>.png`, so that directory must be writable
 - **Runtime dependency**: the player requires the WebView2 Runtime; frame probing uses Windows Media Foundation
 - **System language**: the interface follows the selected/system language (Chinese/English)
