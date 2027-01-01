@@ -206,7 +206,7 @@ const $=id=>document.getElementById(id);
 const stage=$('pm-stage'),art=$('pm-artifact'),key=$('pm-key'),status=$('pm-status');
 const page=$('pm-page'),viewer=$('pm-viewer'),marquee=$('pm-marquee');
 const FILE={w:104,h:130,r:11,y:145},PLAYER={w:456,h:320,r:18};
-let phase='file',held=null,heldPointer=null,animationId=0,raf=0,openingNow=false,srcRetried=false;
+let heroUserTouched=false,heroAutoOpened=false;let phase='file',held=null,heldPointer=null,animationId=0,raf=0,openingNow=false,srcRetried=false;
 let selected=false,drag=null;
 let inView=true;
 if('IntersectionObserver' in window){
@@ -393,6 +393,7 @@ window.addEventListener('pointerup',()=>{
 art.addEventListener('focus',()=>{if(phase==='file')select(true)});
 art.addEventListener('animationend',()=>art.classList.remove('nudge'));
 key.addEventListener('pointerdown',e=>{
+ if(e.isTrusted)heroUserTouched=true;
  if(e.pointerType==='mouse'&&e.button!==0)return;
  if(phase==='transition'||held)return;
  if(e.pointerType!=='mouse'&&phase==='file'&&!selected)select(true);
@@ -601,6 +602,17 @@ addEventListener('message',e=>{
  hostPaused=paused;syncVideo()
 });
 // WEB_CLONE_HOST_ADAPTER_END
+
+if('IntersectionObserver' in window){
+ let heroAutoInView=false;
+ new IntersectionObserver(es=>{heroAutoInView=es.some(e=>e.isIntersecting);},{threshold:.2}).observe(stage);
+ setInterval(()=>{
+  if(heroAutoOpened||heroUserTouched)return;
+  if(heroAutoInView&&inView&&!hostPaused&&!document.hidden&&phase==='file'&&!reduced()){
+   heroAutoOpened=true;select(true);press('keyboard');release('keyboard');
+  }
+ },600);
+}
 })();
 
 </script></body></html>
